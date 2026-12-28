@@ -1,0 +1,1847 @@
+[
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Sistem Informasi Pencatatan Piutang Usaha \u2014 Finance UI",
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 900,
+      "props": {
+        "fills": [
+          {
+            "type": "linearGradient",
+            "stops": [
+              "#071529",
+              "#0F294A",
+              "#1A4B84"
+            ],
+            "from": [
+              0,
+              0
+            ],
+            "to": [
+              1,
+              1
+            ]
+          }
+        ],
+        "cornerRadius": 24,
+        "clip": true
+      },
+      "children": [
+        {
+          "type": "frame",
+          "name": "Left-Icon-Rail",
+          "x": 0,
+          "y": 0,
+          "width": 82,
+          "height": 900,
+          "props": {
+            "fill": "#091B34"
+          },
+          "children": [
+            {
+              "type": "frame",
+              "name": "Brand-Badge",
+              "x": 21,
+              "y": 22,
+              "width": 40,
+              "height": 40,
+              "props": {
+                "fill": "#0EA5E9",
+                "cornerRadius": 20
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Brand-SP",
+                  "x": 10,
+                  "y": 11,
+                  "text": "SP",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 14,
+                    "fontWeight": 800,
+                    "fill": "#FFFFFF"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Sidebar-Icon-1",
+              "x": 21,
+              "y": 96,
+              "width": 40,
+              "height": 40,
+              "props": {
+                "fill": "#0EA5E9",
+                "cornerRadius": 20
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Icon-D",
+                  "x": 15,
+                  "y": 11,
+                  "text": "D",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 13,
+                    "fontWeight": 700,
+                    "fill": "#FFFFFF"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Sidebar-Icon-2",
+              "x": 21,
+              "y": 150,
+              "width": 40,
+              "height": 40,
+              "props": {
+                "fill": "#204472",
+                "cornerRadius": 20
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Icon-P",
+                  "x": 15,
+                  "y": 11,
+                  "text": "P",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 13,
+                    "fontWeight": 700,
+                    "fill": "#FFFFFF"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Sidebar-Icon-3",
+              "x": 21,
+              "y": 204,
+              "width": 40,
+              "height": 40,
+              "props": {
+                "fill": "#204472",
+                "cornerRadius": 20
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Icon-T",
+                  "x": 15,
+                  "y": 11,
+                  "text": "T",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 13,
+                    "fontWeight": 700,
+                    "fill": "#FFFFFF"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Sidebar-Icon-4",
+              "x": 21,
+              "y": 258,
+              "width": 40,
+              "height": 40,
+              "props": {
+                "fill": "#204472",
+                "cornerRadius": 20
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Icon-+",
+                  "x": 15,
+                  "y": 11,
+                  "text": "+",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 13,
+                    "fontWeight": 700,
+                    "fill": "#FFFFFF"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Sidebar-Icon-5",
+              "x": 21,
+              "y": 312,
+              "width": 40,
+              "height": 40,
+              "props": {
+                "fill": "#204472",
+                "cornerRadius": 20
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Icon-B",
+                  "x": 15,
+                  "y": 11,
+                  "text": "B",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 13,
+                    "fontWeight": 700,
+                    "fill": "#FFFFFF"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Sidebar-Icon-6",
+              "x": 21,
+              "y": 366,
+              "width": 40,
+              "height": 40,
+              "props": {
+                "fill": "#204472",
+                "cornerRadius": 20
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Icon-R",
+                  "x": 15,
+                  "y": 11,
+                  "text": "R",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 13,
+                    "fontWeight": 700,
+                    "fill": "#FFFFFF"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Sidebar-Icon-7",
+              "x": 21,
+              "y": 420,
+              "width": 40,
+              "height": 40,
+              "props": {
+                "fill": "#204472",
+                "cornerRadius": 20
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Icon-L",
+                  "x": 15,
+                  "y": 11,
+                  "text": "L",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 13,
+                    "fontWeight": 700,
+                    "fill": "#FFFFFF"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Sidebar-Logout",
+              "x": 21,
+              "y": 828,
+              "width": 40,
+              "height": 40,
+              "props": {
+                "fill": "#204472",
+                "cornerRadius": 20
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Icon-Out",
+                  "x": 15,
+                  "y": 11,
+                  "text": "X",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 13,
+                    "fontWeight": 700,
+                    "fill": "#FFFFFF"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "name": "App-Brand-Title",
+          "x": 112,
+          "y": 28,
+          "text": "Piutang Usaha",
+          "props": {
+            "fontFamily": "Inter",
+            "fontSize": 17,
+            "fontWeight": 800,
+            "fill": "#FFFFFF"
+          }
+        },
+        {
+          "type": "frame",
+          "name": "Topbar-Segmented-Pills",
+          "x": 470,
+          "y": 20,
+          "width": 410,
+          "height": 40,
+          "props": {
+            "fill": "#1B4272",
+            "cornerRadius": 20
+          },
+          "children": [
+            {
+              "type": "frame",
+              "name": "Pill-Ringkasan",
+              "x": 4,
+              "y": 4,
+              "width": 100,
+              "height": 32,
+              "props": {
+                "fill": "#FFFFFF",
+                "cornerRadius": 16.0,
+                "clip": true
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Pill-Ringkasan-Label",
+                  "x": 14,
+                  "y": 8,
+                  "text": "Ringkasan",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 12,
+                    "fontWeight": 700,
+                    "fill": "#0F294A"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "name": "Pill-Piutang",
+              "x": 126,
+              "y": 12,
+              "text": "Piutang",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 600,
+                "fill": "#E2E8F0"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Pill-Bayar",
+              "x": 214,
+              "y": 12,
+              "text": "Pembayaran",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 600,
+                "fill": "#E2E8F0"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Pill-Laporan",
+              "x": 326,
+              "y": 12,
+              "text": "Laporan",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 600,
+                "fill": "#E2E8F0"
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "name": "Topbar-User-Pill",
+          "x": 1220,
+          "y": 22,
+          "width": 185,
+          "height": 36,
+          "props": {
+            "fill": "#1B4272",
+            "cornerRadius": 18.0,
+            "clip": true
+          },
+          "children": [
+            {
+              "type": "text",
+              "name": "Topbar-User-Pill-Label",
+              "x": 14,
+              "y": 10,
+              "text": "Admin Operasional",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 600,
+                "fill": "#FFFFFF"
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "name": "Hero-Title",
+          "x": 112,
+          "y": 90,
+          "text": "Ringkasan Keuangan Piutang",
+          "props": {
+            "fontFamily": "Inter",
+            "fontSize": 24,
+            "fontWeight": 800,
+            "fill": "#FFFFFF"
+          }
+        },
+        {
+          "type": "text",
+          "name": "Hero-Subtitle",
+          "x": 112,
+          "y": 124,
+          "text": "Pantau piutang pelanggan, cicilan masuk, dan tagihan jatuh tempo secara real-time.",
+          "props": {
+            "fontFamily": "Inter",
+            "fontSize": 13,
+            "fontWeight": 400,
+            "fill": "#BAE6FD"
+          }
+        },
+        {
+          "type": "text",
+          "name": "Hero-Metric1-Lbl",
+          "x": 860,
+          "y": 88,
+          "text": "Total Sisa Piutang",
+          "props": {
+            "fontFamily": "Inter",
+            "fontSize": 11,
+            "fontWeight": 600,
+            "fill": "#BAE6FD"
+          }
+        },
+        {
+          "type": "text",
+          "name": "Hero-Metric1-Val",
+          "x": 860,
+          "y": 106,
+          "text": "Rp 18.450.000",
+          "props": {
+            "fontFamily": "Inter",
+            "fontSize": 20,
+            "fontWeight": 800,
+            "fill": "#FFFFFF"
+          }
+        },
+        {
+          "type": "text",
+          "name": "Hero-Metric2-Lbl",
+          "x": 1060,
+          "y": 88,
+          "text": "Jatuh Tempo",
+          "props": {
+            "fontFamily": "Inter",
+            "fontSize": 11,
+            "fontWeight": 600,
+            "fill": "#BAE6FD"
+          }
+        },
+        {
+          "type": "text",
+          "name": "Hero-Metric2-Val",
+          "x": 1060,
+          "y": 106,
+          "text": "3 nota",
+          "props": {
+            "fontFamily": "Inter",
+            "fontSize": 20,
+            "fontWeight": 800,
+            "fill": "#FFFFFF"
+          }
+        },
+        {
+          "type": "frame",
+          "name": "Hero-CTA",
+          "x": 1210,
+          "y": 94,
+          "width": 195,
+          "height": 42,
+          "props": {
+            "fill": "#FFFFFF",
+            "cornerRadius": 21.0,
+            "clip": true
+          },
+          "children": [
+            {
+              "type": "text",
+              "name": "Hero-CTA-Label",
+              "x": 14,
+              "y": 12,
+              "text": "+ Tambah Piutang",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 13,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "name": "Left-Frosted-Status-Card",
+          "x": 112,
+          "y": 168,
+          "width": 300,
+          "height": 252,
+          "props": {
+            "fill": "#163863",
+            "cornerRadius": 20,
+            "stroke": "#2E5B94",
+            "strokeWeight": 1
+          },
+          "children": [
+            {
+              "type": "text",
+              "name": "Frosted-Title",
+              "x": 18,
+              "y": 18,
+              "text": "Ringkasan Status Tagihan",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 15,
+                "fontWeight": 700,
+                "fill": "#FFFFFF"
+              }
+            },
+            {
+              "type": "frame",
+              "name": "Status-Row-1",
+              "x": 18,
+              "y": 56,
+              "width": 264,
+              "height": 38,
+              "props": {
+                "fill": "#1B4272",
+                "cornerRadius": 12
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Status-Lbl-1",
+                  "x": 12,
+                  "y": 10,
+                  "text": "Pelanggan Berpiutang",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 12,
+                    "fontWeight": 500,
+                    "fill": "#E2E8F0"
+                  }
+                },
+                {
+                  "type": "frame",
+                  "name": "Status-Cnt-1",
+                  "x": 214,
+                  "y": 7,
+                  "width": 38,
+                  "height": 24,
+                  "props": {
+                    "fill": "#0EA5E9",
+                    "cornerRadius": 12.0,
+                    "clip": true
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "Status-Cnt-1-Label",
+                      "x": 14,
+                      "y": 5,
+                      "text": "12",
+                      "props": {
+                        "fontFamily": "Inter",
+                        "fontSize": 11,
+                        "fontWeight": 700,
+                        "fill": "#FFFFFF"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Status-Row-2",
+              "x": 18,
+              "y": 102,
+              "width": 264,
+              "height": 38,
+              "props": {
+                "fill": "#1B4272",
+                "cornerRadius": 12
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Status-Lbl-2",
+                  "x": 12,
+                  "y": 10,
+                  "text": "Belum Lunas / Cicilan",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 12,
+                    "fontWeight": 500,
+                    "fill": "#E2E8F0"
+                  }
+                },
+                {
+                  "type": "frame",
+                  "name": "Status-Cnt-2",
+                  "x": 214,
+                  "y": 7,
+                  "width": 38,
+                  "height": 24,
+                  "props": {
+                    "fill": "#D97706",
+                    "cornerRadius": 12.0,
+                    "clip": true
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "Status-Cnt-2-Label",
+                      "x": 14,
+                      "y": 5,
+                      "text": "18",
+                      "props": {
+                        "fontFamily": "Inter",
+                        "fontSize": 11,
+                        "fontWeight": 700,
+                        "fill": "#FFFFFF"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Status-Row-3",
+              "x": 18,
+              "y": 148,
+              "width": 264,
+              "height": 38,
+              "props": {
+                "fill": "#1B4272",
+                "cornerRadius": 12
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Status-Lbl-3",
+                  "x": 12,
+                  "y": 10,
+                  "text": "Transaksi Lunas",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 12,
+                    "fontWeight": 500,
+                    "fill": "#E2E8F0"
+                  }
+                },
+                {
+                  "type": "frame",
+                  "name": "Status-Cnt-3",
+                  "x": 214,
+                  "y": 7,
+                  "width": 38,
+                  "height": 24,
+                  "props": {
+                    "fill": "#16A34A",
+                    "cornerRadius": 12.0,
+                    "clip": true
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "Status-Cnt-3-Label",
+                      "x": 14,
+                      "y": 5,
+                      "text": "45",
+                      "props": {
+                        "fontFamily": "Inter",
+                        "fontSize": 11,
+                        "fontWeight": 700,
+                        "fill": "#FFFFFF"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Status-Row-4",
+              "x": 18,
+              "y": 194,
+              "width": 264,
+              "height": 38,
+              "props": {
+                "fill": "#1B4272",
+                "cornerRadius": 12
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Status-Lbl-4",
+                  "x": 12,
+                  "y": 10,
+                  "text": "Piutang Jatuh Tempo",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 12,
+                    "fontWeight": 500,
+                    "fill": "#E2E8F0"
+                  }
+                },
+                {
+                  "type": "frame",
+                  "name": "Status-Cnt-4",
+                  "x": 214,
+                  "y": 7,
+                  "width": 38,
+                  "height": 24,
+                  "props": {
+                    "fill": "#DC2626",
+                    "cornerRadius": 12.0,
+                    "clip": true
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "name": "Status-Cnt-4-Label",
+                      "x": 14,
+                      "y": 5,
+                      "text": "3",
+                      "props": {
+                        "fontFamily": "Inter",
+                        "fontSize": 11,
+                        "fontWeight": 700,
+                        "fill": "#FFFFFF"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "name": "Left-White-Reminders-Card",
+          "x": 112,
+          "y": 438,
+          "width": 300,
+          "height": 230,
+          "props": {
+            "fill": "#FFFFFF",
+            "cornerRadius": 20
+          },
+          "children": [
+            {
+              "type": "text",
+              "name": "Rem-Card-Title",
+              "x": 18,
+              "y": 18,
+              "text": "Pengingat Jatuh Tempo",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 15,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "frame",
+              "name": "Rem-Dot-1",
+              "x": 18,
+              "y": 58,
+              "width": 22,
+              "height": 22,
+              "props": {
+                "fill": "#FEE2E2",
+                "cornerRadius": 11
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Bang-1",
+                  "x": 9,
+                  "y": 3,
+                  "text": "!",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 12,
+                    "fontWeight": 800,
+                    "fill": "#B91C1C"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "name": "Rem-Title-1",
+              "x": 48,
+              "y": 56,
+              "text": "Toko Maju Jaya \u2022 Lewat 3 hari",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 600,
+                "fill": "#0F172A"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Rem-Amt-1",
+              "x": 48,
+              "y": 74,
+              "text": "Rp 1.500.000",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "frame",
+              "name": "Rem-Dot-2",
+              "x": 18,
+              "y": 112,
+              "width": 22,
+              "height": 22,
+              "props": {
+                "fill": "#FEF3C7",
+                "cornerRadius": 11
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Bang-2",
+                  "x": 9,
+                  "y": 3,
+                  "text": "!",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 12,
+                    "fontWeight": 800,
+                    "fill": "#B45309"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "name": "Rem-Title-2",
+              "x": 48,
+              "y": 110,
+              "text": "CV Berkah \u2022 Jatuh tempo besok",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 600,
+                "fill": "#0F172A"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Rem-Amt-2",
+              "x": 48,
+              "y": 128,
+              "text": "Rp 850.000",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "frame",
+              "name": "Rem-Dot-3",
+              "x": 18,
+              "y": 166,
+              "width": 22,
+              "height": 22,
+              "props": {
+                "fill": "#E0F2FE",
+                "cornerRadius": 11
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Bang-3",
+                  "x": 9,
+                  "y": 3,
+                  "text": "!",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 12,
+                    "fontWeight": 800,
+                    "fill": "#0369A1"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "name": "Rem-Title-3",
+              "x": 48,
+              "y": 164,
+              "text": "Budi Santoso \u2022 4 hari lagi",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 600,
+                "fill": "#0F172A"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Rem-Amt-3",
+              "x": 48,
+              "y": 182,
+              "text": "Rp 400.000",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "name": "Left-White-Export-Card",
+          "x": 112,
+          "y": 686,
+          "width": 300,
+          "height": 180,
+          "props": {
+            "fill": "#FFFFFF",
+            "cornerRadius": 20
+          },
+          "children": [
+            {
+              "type": "text",
+              "name": "Exp-Card-Title",
+              "x": 18,
+              "y": 18,
+              "text": "Aksi Cepat Laporan",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 15,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "frame",
+              "name": "Btn-Unpaid",
+              "x": 18,
+              "y": 58,
+              "width": 264,
+              "height": 38,
+              "props": {
+                "fill": "#F1F5F9",
+                "cornerRadius": 19.0,
+                "clip": true
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Btn-Unpaid-Label",
+                  "x": 14,
+                  "y": 11,
+                  "text": "Laporan Belum Lunas  ->",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 12,
+                    "fontWeight": 600,
+                    "fill": "#0F294A"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Btn-Excel",
+              "x": 18,
+              "y": 108,
+              "width": 264,
+              "height": 38,
+              "props": {
+                "fill": "#16A34A",
+                "cornerRadius": 19.0,
+                "clip": true
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Btn-Excel-Label",
+                  "x": 14,
+                  "y": 11,
+                  "text": "Export Excel (.xlsx)",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 12,
+                    "fontWeight": 700,
+                    "fill": "#FFFFFF"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "name": "KPI-1",
+          "x": 434,
+          "y": 168,
+          "width": 310,
+          "height": 104,
+          "props": {
+            "fill": "#FFFFFF",
+            "cornerRadius": 18
+          },
+          "children": [
+            {
+              "type": "text",
+              "name": "KPI1-Lbl",
+              "x": 20,
+              "y": 18,
+              "text": "TOTAL PIUTANG AWAL",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 700,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "text",
+              "name": "KPI1-Val",
+              "x": 20,
+              "y": 42,
+              "text": "Rp 42.500.000",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 22,
+                "fontWeight": 800,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "text",
+              "name": "KPI1-Sub",
+              "x": 20,
+              "y": 72,
+              "text": "Akumulasi penjualan kredit",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 500,
+                "fill": "#475569"
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "name": "KPI-2",
+          "x": 764,
+          "y": 168,
+          "width": 310,
+          "height": 104,
+          "props": {
+            "fill": "#FFFFFF",
+            "cornerRadius": 18
+          },
+          "children": [
+            {
+              "type": "text",
+              "name": "KPI2-Lbl",
+              "x": 20,
+              "y": 18,
+              "text": "PEMBAYARAN DITERIMA",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 700,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "text",
+              "name": "KPI2-Val",
+              "x": 20,
+              "y": 42,
+              "text": "Rp 24.050.000",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 22,
+                "fontWeight": 800,
+                "fill": "#16A34A"
+              }
+            },
+            {
+              "type": "text",
+              "name": "KPI2-Sub",
+              "x": 20,
+              "y": 72,
+              "text": "Uang muka & cicilan masuk",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 500,
+                "fill": "#475569"
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "name": "KPI-3",
+          "x": 1094,
+          "y": 168,
+          "width": 310,
+          "height": 104,
+          "props": {
+            "fill": "#FFFFFF",
+            "cornerRadius": 18
+          },
+          "children": [
+            {
+              "type": "text",
+              "name": "KPI3-Lbl",
+              "x": 20,
+              "y": 18,
+              "text": "TOTAL SISA PIUTANG",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 700,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "text",
+              "name": "KPI3-Val",
+              "x": 20,
+              "y": 42,
+              "text": "Rp 18.450.000",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 22,
+                "fontWeight": 800,
+                "fill": "#0EA5E9"
+              }
+            },
+            {
+              "type": "text",
+              "name": "KPI3-Sub",
+              "x": 20,
+              "y": 72,
+              "text": "Saldo harus ditagih",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 500,
+                "fill": "#475569"
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "name": "Main-Chart-Panel",
+          "x": 434,
+          "y": 292,
+          "width": 970,
+          "height": 300,
+          "props": {
+            "fill": "#FFFFFF",
+            "cornerRadius": 20
+          },
+          "children": [
+            {
+              "type": "text",
+              "name": "Chart-Title",
+              "x": 22,
+              "y": 18,
+              "text": "Grafik Pembayaran & Piutang Per Bulan",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 16,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "frame",
+              "name": "Chart-Legend-1",
+              "x": 670,
+              "y": 16,
+              "width": 150,
+              "height": 26,
+              "props": {
+                "fill": "#E0F2FE",
+                "cornerRadius": 13.0,
+                "clip": true
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Chart-Legend-1-Label",
+                  "x": 14,
+                  "y": 6,
+                  "text": "Pembayaran Masuk",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 11,
+                    "fontWeight": 700,
+                    "fill": "#0369A1"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "name": "Chart-Legend-2",
+              "x": 832,
+              "y": 16,
+              "width": 118,
+              "height": 26,
+              "props": {
+                "fill": "#E2E8F0",
+                "cornerRadius": 13.0,
+                "clip": true
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Chart-Legend-2-Label",
+                  "x": 14,
+                  "y": 6,
+                  "text": "Piutang Baru",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 11,
+                    "fontWeight": 700,
+                    "fill": "#0F294A"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "Bar-Pay-Jul",
+              "x": 44,
+              "y": 167,
+              "width": 32,
+              "height": 65,
+              "props": {
+                "fill": "#0EA5E9",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Bar-Rec-Jul",
+              "x": 82,
+              "y": 134,
+              "width": 32,
+              "height": 98,
+              "props": {
+                "fill": "#0F294A",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "text",
+              "name": "Lbl-Jul",
+              "x": 68,
+              "y": 244,
+              "text": "Jul",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 600,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Bar-Pay-Agu",
+              "x": 189,
+              "y": 144,
+              "width": 32,
+              "height": 88,
+              "props": {
+                "fill": "#0EA5E9",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Bar-Rec-Agu",
+              "x": 227,
+              "y": 122,
+              "width": 32,
+              "height": 110,
+              "props": {
+                "fill": "#0F294A",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "text",
+              "name": "Lbl-Agu",
+              "x": 213,
+              "y": 244,
+              "text": "Agu",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 600,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Bar-Pay-Sep",
+              "x": 334,
+              "y": 154,
+              "width": 32,
+              "height": 78,
+              "props": {
+                "fill": "#0EA5E9",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Bar-Rec-Sep",
+              "x": 372,
+              "y": 137,
+              "width": 32,
+              "height": 95,
+              "props": {
+                "fill": "#0F294A",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "text",
+              "name": "Lbl-Sep",
+              "x": 358,
+              "y": 244,
+              "text": "Sep",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 600,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Bar-Pay-Okt",
+              "x": 479,
+              "y": 114,
+              "width": 32,
+              "height": 118,
+              "props": {
+                "fill": "#0EA5E9",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Bar-Rec-Okt",
+              "x": 517,
+              "y": 92,
+              "width": 32,
+              "height": 140,
+              "props": {
+                "fill": "#0F294A",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "text",
+              "name": "Lbl-Okt",
+              "x": 503,
+              "y": 244,
+              "text": "Okt",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 600,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Bar-Pay-Nov",
+              "x": 624,
+              "y": 127,
+              "width": 32,
+              "height": 105,
+              "props": {
+                "fill": "#0EA5E9",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Bar-Rec-Nov",
+              "x": 662,
+              "y": 106,
+              "width": 32,
+              "height": 126,
+              "props": {
+                "fill": "#0F294A",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "text",
+              "name": "Lbl-Nov",
+              "x": 648,
+              "y": 244,
+              "text": "Nov",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 600,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Bar-Pay-Des",
+              "x": 769,
+              "y": 94,
+              "width": 32,
+              "height": 138,
+              "props": {
+                "fill": "#0EA5E9",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Bar-Rec-Des",
+              "x": 807,
+              "y": 74,
+              "width": 32,
+              "height": 158,
+              "props": {
+                "fill": "#0F294A",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "text",
+              "name": "Lbl-Des",
+              "x": 793,
+              "y": 244,
+              "text": "Des",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 11,
+                "fontWeight": 600,
+                "fill": "#64748B"
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "name": "Main-Transactions-Panel",
+          "x": 434,
+          "y": 612,
+          "width": 970,
+          "height": 254,
+          "props": {
+            "fill": "#FFFFFF",
+            "cornerRadius": 20
+          },
+          "children": [
+            {
+              "type": "text",
+              "name": "Tx-Card-Title",
+              "x": 22,
+              "y": 18,
+              "text": "Daftar Transaksi Terbaru",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 16,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "Tx-Head-Bg",
+              "x": 16,
+              "y": 52,
+              "width": 938,
+              "height": 28,
+              "props": {
+                "fill": "#F8FAFC",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "text",
+              "name": "Th-1",
+              "x": 22,
+              "y": 59,
+              "text": "NO. TRANSAKSI",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 10,
+                "fontWeight": 700,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Th-2",
+              "x": 180,
+              "y": 59,
+              "text": "PELANGGAN",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 10,
+                "fontWeight": 700,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Th-3",
+              "x": 390,
+              "y": 59,
+              "text": "TOTAL",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 10,
+                "fontWeight": 700,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Th-4",
+              "x": 540,
+              "y": 59,
+              "text": "SISA PIUTANG",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 10,
+                "fontWeight": 700,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Th-5",
+              "x": 700,
+              "y": 59,
+              "text": "STATUS",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 10,
+                "fontWeight": 700,
+                "fill": "#64748B"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Tx-No-1",
+              "x": 22,
+              "y": 86,
+              "text": "PIU-202612-0001",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Tx-Cust-1",
+              "x": 180,
+              "y": 86,
+              "text": "Toko Maju Jaya",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 500,
+                "fill": "#0F172A"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Tx-Tot-1",
+              "x": 390,
+              "y": 86,
+              "text": "Rp 2.500.000",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 600,
+                "fill": "#475569"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Tx-Rem-1",
+              "x": 540,
+              "y": 86,
+              "text": "Rp 1.000.000",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "frame",
+              "name": "Tx-St-1",
+              "x": 700,
+              "y": 82,
+              "width": 110,
+              "height": 24,
+              "props": {
+                "fill": "#FEF3C7",
+                "cornerRadius": 12.0,
+                "clip": true
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Tx-St-1-Label",
+                  "x": 14,
+                  "y": 5,
+                  "text": "Cicilan",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 11,
+                    "fontWeight": 700,
+                    "fill": "#B45309"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "name": "Tx-No-2",
+              "x": 22,
+              "y": 132,
+              "text": "PIU-202612-0002",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Tx-Cust-2",
+              "x": 180,
+              "y": 132,
+              "text": "CV Berkah Abadi",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 500,
+                "fill": "#0F172A"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Tx-Tot-2",
+              "x": 390,
+              "y": 132,
+              "text": "Rp 1.800.000",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 600,
+                "fill": "#475569"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Tx-Rem-2",
+              "x": 540,
+              "y": 132,
+              "text": "Rp 0",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "frame",
+              "name": "Tx-St-2",
+              "x": 700,
+              "y": 128,
+              "width": 110,
+              "height": 24,
+              "props": {
+                "fill": "#DCFCE7",
+                "cornerRadius": 12.0,
+                "clip": true
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Tx-St-2-Label",
+                  "x": 14,
+                  "y": 5,
+                  "text": "Lunas",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 11,
+                    "fontWeight": 700,
+                    "fill": "#15803D"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "name": "Tx-No-3",
+              "x": 22,
+              "y": 178,
+              "text": "PIU-202611-0009",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Tx-Cust-3",
+              "x": 180,
+              "y": 178,
+              "text": "Siti Aminah",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 500,
+                "fill": "#0F172A"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Tx-Tot-3",
+              "x": 390,
+              "y": 178,
+              "text": "Rp 900.000",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 600,
+                "fill": "#475569"
+              }
+            },
+            {
+              "type": "text",
+              "name": "Tx-Rem-3",
+              "x": 540,
+              "y": 178,
+              "text": "Rp 900.000",
+              "props": {
+                "fontFamily": "Inter",
+                "fontSize": 12,
+                "fontWeight": 700,
+                "fill": "#0F294A"
+              }
+            },
+            {
+              "type": "frame",
+              "name": "Tx-St-3",
+              "x": 700,
+              "y": 174,
+              "width": 110,
+              "height": 24,
+              "props": {
+                "fill": "#FEE2E2",
+                "cornerRadius": 12.0,
+                "clip": true
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "name": "Tx-St-3-Label",
+                  "x": 14,
+                  "y": 5,
+                  "text": "Jatuh Tempo",
+                  "props": {
+                    "fontFamily": "Inter",
+                    "fontSize": 11,
+                    "fontWeight": 700,
+                    "fill": "#B91C1C"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Transaksi Antarperusahaan{% endblock %}
+{% block topbar_title %}Transaksi Antarperusahaan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Transaksi Antarperusahaan</h2>
+    <p>Pencatatan terintegrasi antara perusahaan pemberi dan penerima.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('inter_store.create') }}" class="btn btn-hero">+ Catat Transaksi</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('inter_store.index') }}" class="filter-bar">
+    <div class="form-group" style="flex:2 1 200px;">
+      <label class="form-label" for="search">Cari Transaksi Internal</label>
+      <input id="search" name="search" type="text" class="form-control" value="{{ search }}" placeholder="No. transaksi, nama toko, keterangan...">
+    </div>
+    {% if current_user.role == 'owner' %}
+    <div class="form-group">
+      <label class="form-label" for="store_id">Toko Terlibat</label>
+      <select id="store_id" name="store_id" class="form-control">
+        <option value="">Semua 4 Toko</option>
+        {% for s in stores %}
+        <option value="{{ s.id }}" {% if selected_store_id == s.id %}selected{% endif %}>{{ s.store_code }} - {{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="form-group">
+      <label class="form-label" for="type">Jenis Transaksi Internal</label>
+      <select id="type" name="type" class="form-control">
+        <option value="">Semua Jenis</option>
+        {% for k, lbl in internal_types.items() %}
+        <option value="{{ k }}" {% if internal_type == k %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="status">Status</label>
+      <select id="status" name="status" class="form-control">
+        <option value="">Semua Status</option>
+        <option value="active_unpaid" {% if status_filter == 'active_unpaid' %}selected{% endif %}>Belum Lunas</option>
+        <option value="unpaid" {% if status_filter == 'unpaid' %}selected{% endif %}>BELUM LUNAS</option>
+        <option value="installment" {% if status_filter == 'installment' %}selected{% endif %}>CICILAN</option>
+        <option value="overdue" {% if status_filter == 'overdue' %}selected{% endif %}>JATUH TEMPO</option>
+        <option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>LUNAS</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('inter_store.index') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    {% if items %}
+    <table class="data-table mobile-cards">
+      <thead>
+        <tr>
+          <th class="col-name">No. Transaksi</th>
+          <th class="col-wide">Alur Perusahaan</th>
+          <th class="nowrap">Jatuh Tempo</th>
+          <th class="text-right nowrap">Nominal</th>
+          <th class="text-right nowrap">Sisa</th>
+          <th class="nowrap">Status</th>
+          <th class="nowrap">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in items %}
+        <tr>
+          <td class="col-name" data-label="No. Transaksi">
+            <a href="{{ url_for('inter_store.detail', tx_id=it.id) }}" class="code-link" style="font-weight:700;">{{ it.transaction_no }}</a>
+            <div class="badge-row"><span class="badge badge-sm badge-neutral">{{ it.internal_type_label }}</span></div>
+          </td>
+          <td class="col-wide" data-label="Alur Perusahaan">
+            <div><strong>{{ it.source_store_name }}</strong> &rarr; <strong>{{ it.destination_store_name }}</strong></div>
+            {% if current_user.role != 'owner' %}
+            <div class="badge-row">
+              <span class="badge badge-sm {{ 'badge-info' if it.my_side == 'PIUTANG_INTERNAL' else ('badge-warning' if it.my_side == 'KEWAJIBAN_INTERNAL' else 'badge-neutral') }}">{{ it.my_side_label }}</span>
+            </div>
+            {% endif %}
+          </td>
+          <td class="nowrap" data-label="Jatuh Tempo">{{ it.due_date | date_id }}</td>
+          <td class="text-right money nowrap" data-label="Nominal">
+            <div>{{ it.amount | rupiah }}</div>
+            {% if it.total_settled > 0 %}<div class="cell-sub text-success">Bayar: {{ it.total_settled | rupiah }}</div>{% endif %}
+          </td>
+          <td class="text-right money nowrap" data-label="Sisa"><strong>{{ it.remaining_balance | rupiah }}</strong></td>
+          <td class="nowrap" data-label="Status"><span class="badge {{ it.badge_class }}">{{ it.status }}</span></td>
+          <td class="nowrap" data-label="Aksi"><a href="{{ url_for('inter_store.detail', tx_id=it.id) }}" class="btn btn-outline btn-sm">Detail</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <h3>Belum Ada Transaksi Antar Toko</h3>
+      <p>Catat pinjaman dana, pemindahan dana wajib kembali, atau transaksi barang antar unit toko milik Owner.</p>
+      <a href="{{ url_for('inter_store.create') }}" class="btn btn-primary btn-sm">+ Catat Transaksi Antar Toko</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

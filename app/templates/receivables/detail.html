@@ -1,0 +1,448 @@
+{% extends "base.html" %}
+{% set r = data.receivable %}
+{% block title %}Detail Piutang {{ r.transaction_no }}{% endblock %}
+{% block topbar_title %}Detail Transaksi Piutang{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{{ r.transaction_no }} <span class="badge {{ r.badge_class }}">{{ r.status }}</span></h2>
+    <p>{{ r.store_name }} • {{ r.type_label }} • Debitur: <a href="{{ url_for('debtors.detail', debtor_id=r.debtor_id) }}" style="font-weight:700;">{{ r.debtor_code }} — {{ r.debtor_name }}</a></p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('receivables.index') }}" class="btn btn-outline">Kembali</a>
+    <a href="{{ url_for('receivables.print_view', receivable_id=r.id) }}" class="btn btn-outline" target="_blank">Cetak Bukti</a>
+    {% if r.is_cancelled == 0 %}
+      {% if current_user.role == 'owner' %}
+        <a href="{{ url_for('receivables.edit', receivable_id=r.id) }}" class="btn btn-outline">Edit (Owner)</a>
+        {% if r.remaining_balance > 0 %}
+        <button type="button" class="btn btn-success" onclick="openModal('quickPayModal')">+ Catat Pembayaran</button>
+        {% endif %}
+        <button type="button" class="btn btn-danger" onclick="openModal('cancelModal')">Batalkan</button>
+      {% else %}
+        {% if r.remaining_balance > 0 %}
+        <button type="button" class="btn btn-success" onclick="openModal('quickPayModal')">+ Catat Pembayaran</button>
+        {% endif %}
+        <button type="button" class="btn btn-warning" onclick="openModal('reqCorrEditModal')">Ajukan Koreksi</button>
+        <button type="button" class="btn btn-danger" onclick="openModal('reqCorrCancelModal')">Ajukan Pembatalan</button>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{% if r.is_cancelled == 1 %}
+<div class="alert alert-danger">
+  <div>
+    <strong>Transaksi Dibatalkan</strong> pada {{ r.cancelled_at | date_id }} oleh {{ r.cancelled_by_name or '-' }}.<br>
+    Alasan: {{ r.cancelled_reason }}. <em>Riwayat pembayaran tetap disimpan untuk audit.</em>
+  </div>
+</div>
+{% endif %}
+
+<div class="kpi-grid" id="recDetailStatCards">
+  <div class="kpi-card clickable" data-rec-focus="progress" tabindex="0" role="button">
+    <div class="kpi-label">Total Transaksi</div>
+    <div class="kpi-value money">{{ r.total_amount | rupiah }}</div>
+    <div class="kpi-footer-row">
+      <span class="kpi-sub" style="margin:0;">{% if r.discount_amount > 0 %}Diskon {{ r.discount_amount | rupiah }}{% else %}{{ r.transaction_date | date_id }}{% endif %}</span>
+      <span class="kpi-pill-hint">Rincian &darr;</span>
+    </div>
+  </div>
+  <div class="kpi-card clickable accent-sky" data-rec-focus="progress" tabindex="0" role="button">
+    <div class="kpi-label">Pembayaran Awal / DP</div>
+    <div class="kpi-value money">{{ r.down_payment | rupiah }}</div>
+    <div class="kpi-footer-row">
+      <span class="kpi-sub" style="margin:0;">Saat transaksi dibuat</span>
+      <span class="kpi-pill-hint">Progres &darr;</span>
+    </div>
+  </div>
+  <div class="kpi-card clickable accent-success" data-rec-focus="payments" tabindex="0" role="button">
+    <div class="kpi-label">Cicilan / Pembayaran Masuk</div>
+    <div class="kpi-value money text-success">{{ r.total_paid | rupiah }}</div>
+    <div class="kpi-footer-row">
+      <span class="kpi-sub" style="margin:0;">{{ data.payments | length }} record</span>
+      <span class="kpi-pill-hint">Riwayat &darr;</span>
+    </div>
+  </div>
+  <div class="kpi-card clickable {{ 'accent-success' if r.remaining_balance == 0 else 'accent-danger' }}" data-rec-focus="{{ 'pay_modal' if r.remaining_balance > 0 and r.is_cancelled == 0 else 'payments' }}" tabindex="0" role="button">
+    <div class="kpi-label">Sisa Piutang</div>
+    <div class="kpi-value money {{ 'text-success' if r.remaining_balance == 0 else 'text-danger' }}">{{ r.remaining_balance | rupiah }}</div>
+    <div class="kpi-footer-row">
+      <span class="kpi-sub" style="margin:0;">Jatuh tempo: {{ r.due_date | date_id }}</span>
+      <span class="kpi-pill-hint">{{ 'Bayar +' if r.remaining_balance > 0 and r.is_cancelled == 0 else 'Status' }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="recProgressCard">
+  <div class="card-body">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong>Progres Pelunasan ({{ r.progress_pct }}%)</strong>
+      <span class="money text-muted">{{ r.total_received | rupiah }} dari {{ r.total_amount | rupiah }}</span>
+    </div>
+    <div class="progress-track" style="margin-bottom:18px;">
+      <div class="progress-fill" style="width:{{ r.progress_pct }}%;"></div>
+    </div>
+    <div class="info-grid">
+      <div class="info-item"><label>Keterangan</label><div>{{ r.description }}</div></div>
+      <div class="info-item"><label>Kategori Debitur</label><div>{{ r.category_label }} ({{ r.debtor_phone }})</div></div>
+      <div class="info-item"><label>Catatan</label><div>{{ r.notes or '-' }}</div></div>
+      <div class="info-item">
+        <label>Bukti Pendukung</label>
+        <div>
+          {% if r.attachment_path %}
+          <a href="{{ url_for('payments.download_attachment', subpath=r.attachment_path) }}" class="btn btn-outline btn-sm" target="_blank">Unduh / Lihat Bukti</a>
+          {% else %}-{% endif %}
+        </div>
+      </div>
+      <div class="info-item"><label>Dicatat Oleh</label><div>{{ r.created_by_name or '-' }} ({{ r.created_at | date_id }})</div></div>
+    </div>
+  </div>
+</div>
+
+{% if data.details %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Daftar Barang</h3></div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr><th>No.</th><th>Nama Barang</th><th class="text-right">Qty</th><th class="text-right">Harga Satuan</th><th class="text-right">Subtotal</th></tr>
+      </thead>
+      <tbody>
+        {% for d in data.details %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{{ d.item_name }}</td>
+          <td class="text-right num">{{ d.quantity }}</td>
+          <td class="text-right money">{{ d.unit_price | rupiah }}</td>
+          <td class="text-right money"><strong>{{ d.subtotal | rupiah }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card" id="recPaymentsCard">
+  <div class="card-header">
+    <h3 class="card-title">Riwayat Pembayaran Transaksi Ini</h3>
+    {% if r.remaining_balance > 0 and r.is_cancelled == 0 %}
+    <a href="{{ url_for('payments.create', receivable_id=r.id) }}" class="btn btn-outline btn-sm">Buka Halaman Pembayaran</a>
+    {% endif %}
+  </div>
+  <div class="table-responsive">
+    {% if data.payments %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Pembayaran</th>
+          <th>Tanggal</th>
+          <th>Metode</th>
+          <th class="text-right">Nominal</th>
+          <th>Catatan</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in data.payments %}
+        <tr>
+          <td class="nowrap"><strong>{{ p.payment_no }}</strong></td>
+          <td>{{ p.payment_date | date_id }}</td>
+          <td><span class="badge badge-info">{{ p.payment_method | upper }}</span></td>
+          <td class="text-right money text-success"><strong>{{ p.amount | rupiah }}</strong></td>
+          <td>{{ p.notes or '-' }}</td>
+          <td>
+            {% if p.is_voided == 1 %}
+              <span class="badge badge-danger" title="{{ p.void_reason }}">Koreksi/Void</span>
+            {% else %}
+              <span class="badge badge-success">Sah</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a href="{{ url_for('payments.receipt', payment_id=p.id) }}" class="btn btn-outline btn-sm" target="_blank">Cetak Bukti</a>
+              {% if p.attachment_path %}
+              <a href="{{ url_for('payments.download_attachment', subpath=p.attachment_path) }}" class="btn btn-outline btn-sm" target="_blank">Lampiran</a>
+              {% endif %}
+              {% if p.is_voided == 0 and r.is_cancelled == 0 %}
+                {% if current_user.role == 'owner' %}
+                <button type="button" class="btn btn-danger btn-sm" onclick="openVoidModal({{ p.id }}, '{{ p.payment_no }}')">Koreksi</button>
+                {% else %}
+                <button type="button" class="btn btn-warning btn-sm" onclick="openReqVoidModal({{ p.id }}, '{{ p.payment_no }}')">Ajukan Koreksi</button>
+                {% endif %}
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><p>Belum ada pembayaran cicilan atau pelunasan yang dicatat.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+{% if r.is_cancelled == 0 %}
+  {% if r.remaining_balance > 0 %}
+  <div id="quickPayModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Catat Pembayaran — {{ r.transaction_no }}</h3>
+        <button type="button" class="alert-close" onclick="closeModal('quickPayModal')">&times;</button>
+      </div>
+      <form method="post" action="{{ url_for('payments.create') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="receivable_id" value="{{ r.id }}">
+        <input type="hidden" name="redirect_to" value="receivable">
+        <div class="modal-body">
+          <div class="alert alert-info">
+            <span>Sisa Piutang: <strong class="money">{{ r.remaining_balance | rupiah }}</strong></span>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="qp_date">Tanggal Bayar *</label>
+              <input id="qp_date" name="payment_date" type="date" class="form-control" value="{{ today }}" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="qp_method">Metode *</label>
+              <select id="qp_method" name="payment_method" class="form-control" required>
+                {% for k, lbl in payment_methods.items() %}
+                <option value="{{ k }}">{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="qp_amount">Nominal (Rp) *</label>
+            <input id="qp_amount" name="amount" type="text" data-money="true" class="form-control" value="{{ r.remaining_balance }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="qp_att">Bukti Pembayaran (Opsional)</label>
+            <input id="qp_att" name="attachment" type="file" class="form-control" accept=".png,.jpg,.jpeg,.pdf">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="qp_notes">Keterangan</label>
+            <textarea id="qp_notes" name="notes" class="form-control" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('quickPayModal')">Batal</button>
+          <button type="submit" class="btn btn-success">Simpan Pembayaran</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div id="cancelModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Batalkan Transaksi Piutang</h3>
+        <button type="button" class="alert-close" onclick="closeModal('cancelModal')">&times;</button>
+      </div>
+      <form method="post" action="{{ url_for('receivables.cancel', receivable_id=r.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="alert alert-warning">
+            <span>Pembatalan bersifat non-destruktif dan menjaga riwayat pembayaran tetap ada untuk audit.</span>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="cancelled_reason">Alasan Pembatalan *</label>
+            <textarea id="cancelled_reason" name="cancelled_reason" class="form-control" rows="3" required minlength="5"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('cancelModal')">Tutup</button>
+          <button type="submit" class="btn btn-danger">Konfirmasi Pembatalan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="voidPayModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Koreksi Pembayaran <span id="voidPayNo"></span></h3>
+        <button type="button" class="alert-close" onclick="closeModal('voidPayModal')">&times;</button>
+      </div>
+      <form id="voidPayForm" method="post" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="alert alert-warning">
+            <span>Data pembayaran tidak akan dihapus, melainkan ditandai Void/Koreksi dan dicatat di audit log.</span>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="void_reason">Alasan Koreksi *</label>
+            <textarea id="void_reason" name="void_reason" class="form-control" rows="3" required minlength="5" placeholder="Contoh: Salah input nominal transfer (minimal 5 karakter)"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('voidPayModal')">Batal</button>
+          <button type="submit" class="btn btn-danger">Proses Koreksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pengajuan Koreksi Edit Transaksi (Admin) -->
+  <div id="reqCorrEditModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Ajukan Koreksi Transaksi {{ r.transaction_no }}</h3>
+        <button type="button" class="alert-close" onclick="closeModal('reqCorrEditModal')">&times;</button>
+      </div>
+      <form method="post" action="{{ url_for('corrections.submit') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="target_table" value="receivables">
+        <input type="hidden" name="target_id" value="{{ r.id }}">
+        <input type="hidden" name="request_type" value="edit">
+        <input type="hidden" name="redirect_url" value="{{ request.path }}">
+        <div class="modal-body">
+          <div class="alert alert-info"><span>Perubahan tidak langsung diterapkan. Owner harus menyetujui pengajuan koreksi ini terlebih dahulu.</span></div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="rc_total">Nominal Baru (Rp)</label>
+              <input id="rc_total" name="new_total_amount" type="text" data-money="true" class="form-control" value="{{ r.total_amount }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="rc_due">Jatuh Tempo Baru</label>
+              <input id="rc_due" name="new_due_date" type="date" class="form-control" value="{{ r.due_date }}">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rc_desc">Keterangan Baru</label>
+            <input id="rc_desc" name="new_description" type="text" class="form-control" value="{{ r.description }}">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="rc_reason">Alasan Koreksi *</label>
+            <textarea id="rc_reason" name="reason" class="form-control" rows="3" required minlength="5" placeholder="Jelaskan alasan perubahan (minimal 5 karakter)"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('reqCorrEditModal')">Batal</button>
+          <button type="submit" class="btn btn-warning">Kirim Pengajuan Koreksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pengajuan Pembatalan Transaksi (Admin) -->
+  <div id="reqCorrCancelModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Ajukan Pembatalan {{ r.transaction_no }}</h3>
+        <button type="button" class="alert-close" onclick="closeModal('reqCorrCancelModal')">&times;</button>
+      </div>
+      <form method="post" action="{{ url_for('corrections.submit') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="target_table" value="receivables">
+        <input type="hidden" name="target_id" value="{{ r.id }}">
+        <input type="hidden" name="request_type" value="cancel">
+        <input type="hidden" name="redirect_url" value="{{ request.path }}">
+        <div class="modal-body">
+          <div class="alert alert-warning"><span>Transaksi tidak dihapus permanen. Pengajuan pembatalan memerlukan persetujuan Owner.</span></div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="rcc_reason">Alasan Pembatalan *</label>
+            <textarea id="rcc_reason" name="reason" class="form-control" rows="3" required minlength="5"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('reqCorrCancelModal')">Batal</button>
+          <button type="submit" class="btn btn-danger">Kirim Pengajuan Pembatalan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pengajuan Koreksi/Void Pembayaran (Admin) -->
+  <div id="reqVoidPayModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Ajukan Koreksi Pembayaran <span id="reqVoidPayNo"></span></h3>
+        <button type="button" class="alert-close" onclick="closeModal('reqVoidPayModal')">&times;</button>
+      </div>
+      <form method="post" action="{{ url_for('corrections.submit') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="target_table" value="payments">
+        <input type="hidden" name="target_id" id="reqVoidPayId" value="">
+        <input type="hidden" name="request_type" value="void_payment">
+        <input type="hidden" name="redirect_url" value="{{ request.path }}">
+        <div class="modal-body">
+          <div class="alert alert-warning"><span>Pembayaran tidak langsung diubah. Pengajuan koreksi menunggu persetujuan Owner.</span></div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="rvp_reason">Alasan Koreksi *</label>
+            <textarea id="rvp_reason" name="reason" class="form-control" rows="3" required minlength="5"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('reqVoidPayModal')">Batal</button>
+          <button type="submit" class="btn btn-warning">Kirim Pengajuan Koreksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endif %}
+
+{% if data.corrections %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Riwayat Pengajuan Koreksi Transaksi Ini</h3></div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead><tr><th>No. Koreksi</th><th>Jenis</th><th>Alasan</th><th>Pengaju</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>
+        {% for c in data.corrections %}
+        <tr>
+          <td class="nowrap"><strong>{{ c.request_no }}</strong></td>
+          <td>{{ c.request_type | upper }}</td>
+          <td>{{ c.reason }}</td>
+          <td>{{ c.requested_by_name or '-' }}</td>
+          <td><span class="badge {{ 'badge-success' if c.status == 'applied' else ('badge-danger' if c.status == 'rejected' else 'badge-warning') }}">{{ c.status | upper }}</span></td>
+          <td><a href="{{ url_for('corrections.detail', correction_id=c.id) }}" class="btn btn-outline btn-sm">Tinjau</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openVoidModal(id, payNo) {
+  document.getElementById("voidPayNo").textContent = payNo;
+  document.getElementById("voidPayForm").action = "/payments/" + id + "/void";
+  openModal("voidPayModal");
+}
+function openReqVoidModal(id, payNo) {
+  document.getElementById("reqVoidPayNo").textContent = payNo;
+  document.getElementById("reqVoidPayId").value = id;
+  openModal("reqVoidPayModal");
+}
+(function () {
+  const cards = document.querySelectorAll("#recDetailStatCards .kpi-card[data-rec-focus]");
+  const progCard = document.getElementById("recProgressCard");
+  const payCard = document.getElementById("recPaymentsCard");
+  function handleAction(card) {
+    const mode = card.dataset.recFocus;
+    cards.forEach(function (c) { c.classList.remove("is-active"); });
+    card.classList.add("is-active");
+    if (progCard) progCard.classList.remove("section-flash");
+    if (payCard) payCard.classList.remove("section-flash");
+    if (mode === "pay_modal" && document.getElementById("quickPayModal")) {
+      window.openModal("quickPayModal");
+    } else if (mode === "payments" && payCard) {
+      payCard.classList.add("section-flash");
+      payCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } else if (progCard) {
+      progCard.classList.add("section-flash");
+      progCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+  cards.forEach(function (card) { card.addEventListener("click", function () { handleAction(card); }); });
+})();
+</script>
+{% endblock %}

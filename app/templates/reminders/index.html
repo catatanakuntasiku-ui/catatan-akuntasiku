@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Pengingat Jatuh Tempo{% endblock %}
+{% block topbar_title %}Pengingat Jatuh Tempo{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Pengingat Jatuh Tempo</h2>
+  </div>
+  {% if current_user.role == 'owner' %}
+  <form method="get" action="{{ url_for('reminders.index') }}" data-no-disable="true">
+    <select name="store_id" class="form-control" style="border-radius:999px;" onchange="this.form.submit()">
+      <option value="">Semua 4 Toko</option>
+      {% for s in stores %}
+      <option value="{{ s.id }}" {% if selected_store_id == s.id %}selected{% endif %}>{{ s.store_code }} - {{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  {% endif %}
+</div>
+
+<div class="kpi-grid-3" id="reminderStatCards">
+  <div class="kpi-card clickable accent-danger" data-target-section="sec-overdue" tabindex="0" role="button">
+    <div class="kpi-label">Terlambat (H+1+) &amp; Hari Ini</div>
+    <div class="kpi-value num text-danger">{{ (data.overdue | length) + (data.h_today | length) }}</div>
+    <div class="kpi-footer-row"><span class="kpi-sub" style="margin:0;">H+1+: {{ data.overdue | length }} • H: {{ data.h_today | length }}</span><span class="kpi-pill-hint">Fokus &darr;</span></div>
+  </div>
+  <div class="kpi-card clickable accent-warning" data-target-section="sec-upcoming" tabindex="0" role="button">
+    <div class="kpi-label">Pengingat Bertahap (H-7 / H-14 / H-30)</div>
+    <div class="kpi-value num text-warning">{{ (data.h7 | length) + (data.h14 | length) + (data.h30 | length) }}</div>
+    <div class="kpi-footer-row"><span class="kpi-sub" style="margin:0;">H-7: {{ data.h7 | length }} • H-14: {{ data.h14 | length }} • H-30: {{ data.h30 | length }}</span><span class="kpi-pill-hint">Fokus &darr;</span></div>
+  </div>
+  <div class="kpi-card clickable accent-sky" data-target-section="sec-borrow-overdue" tabindex="0" role="button">
+    <div class="kpi-label">Barang Terlambat / Bermasalah</div>
+    <div class="kpi-value num">{{ data.borrow_overdue | length }}</div>
+    <div class="kpi-footer-row"><span class="kpi-sub" style="margin:0;">Peminjaman antarperusahaan</span><span class="kpi-pill-hint">Fokus &darr;</span></div>
+  </div>
+</div>
+
+<div class="card reminder-section" id="sec-borrow-overdue">
+  <div class="card-header">
+    <h3 class="card-title text-danger">Peminjaman Barang Terlambat / Bermasalah ({{ data.borrow_overdue | length }})</h3>
+    <a href="{{ url_for('notifications.index') }}" class="btn btn-outline btn-sm">Buka Notifikasi</a>
+  </div>
+  <div class="table-responsive">
+    {% if data.borrow_overdue %}
+    <table class="data-table mobile-cards">
+      <thead><tr><th class="nowrap">No. Peminjaman</th><th class="col-name">Pemilik &rarr; Peminjam</th><th class="col-name">Barang</th><th class="nowrap">Target Kembali</th><th class="text-right nowrap">Sisa</th><th class="nowrap">Status</th><th class="nowrap">Aksi</th></tr></thead>
+      <tbody>
+        {% for b in data.borrow_overdue %}
+        <tr>
+          <td class="nowrap" data-label="No. Pinjam"><a href="{{ url_for('borrows.detail', borrow_id=b.id) }}" style="font-weight:700;">{{ b.request_no }}</a></td>
+          <td data-label="Alur">{{ b.owner_store_name }} &rarr; {{ b.borrower_store_name }}</td>
+          <td class="col-name" data-label="Barang">{{ b.items_summary }}</td>
+          <td data-label="Target Kembali">{{ b.target_return_date | date_id }}</td>
+          <td class="text-right num" data-label="Sisa"><strong>{{ b.total_unreturned }}</strong></td>
+          <td data-label="Status"><span class="badge {{ b.badge_class }}">{{ b.status_label }}</span></td>
+          <td data-label="Aksi"><a href="{{ url_for('borrows.detail', borrow_id=b.id) }}" class="btn btn-outline btn-sm">Detail</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty-state"><p>Tidak ada peminjaman barang yang terlambat atau bermasalah.</p></div>{% endif %}
+  </div>
+</div>
+
+<div class="card reminder-section" id="sec-overdue">
+  <div class="card-header"><h3 class="card-title text-danger">1. Transaksi Melewati Jatuh Tempo ({{ data.overdue | length }})</h3></div>
+  <div class="table-responsive">
+    {% if data.overdue %}
+    <table class="data-table mobile-cards">
+      <thead><tr><th>No. Transaksi</th><th>Perusahaan</th><th>Pihak Terkait</th><th>Jatuh Tempo</th><th>Keterlambatan</th><th class="text-right">Sisa</th><th>Aksi</th></tr></thead>
+      <tbody>
+        {% for r in data.overdue %}
+        {% set wa_link = wa_reminder_url(r.debtor_phone, r.debtor_name, r.transaction_no, r.store_name, r.remaining_balance, r.due_date, r.entry_type) %}
+        <tr>
+          <td class="nowrap" data-label="No. Transaksi"><a href="{{ url_for('receivables.detail', receivable_id=r.id) }}" style="font-weight:700;">{{ r.transaction_no }}</a></td>
+          <td data-label="Perusahaan">{{ r.store_name }}</td>
+          <td class="col-name" data-label="Pihak Terkait"><strong>{{ r.debtor_name }}</strong><div class="text-muted nowrap" style="font-size:12px;">{{ r.debtor_phone }}</div></td>
+          <td data-label="Jatuh Tempo">{{ r.due_date | date_id }}</td>
+          <td data-label="Keterlambatan"><span class="badge badge-danger">Terlambat {{ r.days_to_due | abs }} hari</span></td>
+          <td class="text-right money text-danger" data-label="Sisa"><strong>{{ r.remaining_balance | rupiah }}</strong></td>
+          <td class="nowrap" data-label="Aksi">
+            <div class="action-btn-group">
+              <a href="{{ url_for('receivables.detail', receivable_id=r.id) }}" class="btn btn-outline btn-sm">Detail</a>
+              <a href="{{ url_for('payments.create', receivable_id=r.id) }}" class="btn btn-success btn-sm">Bayar</a>
+              {% if wa_link %}<a href="{{ wa_link }}" target="_blank" rel="noopener" class="btn btn-wa btn-sm" title="Kirim Pengingat WhatsApp">WA</a>{% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty-state"><p>Tidak ada transaksi melewati jatuh tempo.</p></div>{% endif %}
+  </div>
+</div>
+
+<div class="card reminder-section" id="sec-upcoming">
+  <div class="card-header"><h3 class="card-title text-warning">2. Mendekati Jatuh Tempo ({{ data.upcoming | length }})</h3></div>
+  <div class="table-responsive">
+    {% if data.upcoming %}
+    <table class="data-table mobile-cards">
+      <thead><tr><th>No. Transaksi</th><th>Perusahaan</th><th>Pihak Terkait</th><th>Jatuh Tempo</th><th>Sisa Waktu</th><th class="text-right">Sisa</th><th>Aksi</th></tr></thead>
+      <tbody>
+        {% for r in data.upcoming %}
+        {% set wa_link = wa_reminder_url(r.debtor_phone, r.debtor_name, r.transaction_no, r.store_name, r.remaining_balance, r.due_date, r.entry_type) %}
+        <tr>
+          <td class="nowrap" data-label="No. Transaksi"><a href="{{ url_for('receivables.detail', receivable_id=r.id) }}" style="font-weight:700;">{{ r.transaction_no }}</a></td>
+          <td data-label="Perusahaan">{{ r.store_name }}</td>
+          <td class="col-name" data-label="Pihak Terkait"><strong>{{ r.debtor_name }}</strong><div class="text-muted nowrap" style="font-size:12px;">{{ r.debtor_phone }}</div></td>
+          <td data-label="Jatuh Tempo">{{ r.due_date | date_id }}</td>
+          <td data-label="Sisa Waktu"><span class="badge {{ 'badge-warning' if r.days_to_due == 0 else 'badge-info' }}">{{ 'Hari Ini' if r.days_to_due == 0 else (r.days_to_due ~ ' hari lagi') }}</span></td>
+          <td class="text-right money" data-label="Sisa"><strong>{{ r.remaining_balance | rupiah }}</strong></td>
+          <td class="nowrap" data-label="Aksi">
+            <div class="action-btn-group">
+              <a href="{{ url_for('receivables.detail', receivable_id=r.id) }}" class="btn btn-outline btn-sm">Detail</a>
+              <a href="{{ url_for('payments.create', receivable_id=r.id) }}" class="btn btn-success btn-sm">Bayar</a>
+              {% if wa_link %}<a href="{{ wa_link }}" target="_blank" rel="noopener" class="btn btn-wa btn-sm" title="Kirim Pengingat WhatsApp">WA</a>{% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty-state"><p>Tidak ada transaksi mendekati jatuh tempo.</p></div>{% endif %}
+  </div>
+</div>
+
+<div class="card reminder-section" id="sec-nopay">
+  <div class="card-header"><h3 class="card-title">3. Belum Memiliki Pembayaran ({{ data.no_payment_yet | length }})</h3></div>
+  <div class="table-responsive">
+    {% if data.no_payment_yet %}
+    <table class="data-table mobile-cards">
+      <thead><tr><th>No. Transaksi</th><th>Perusahaan</th><th>Pihak Terkait</th><th>Jatuh Tempo</th><th class="text-right">Total</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>
+        {% for r in data.no_payment_yet %}
+        {% set wa_link = wa_reminder_url(r.debtor_phone, r.debtor_name, r.transaction_no, r.store_name, r.remaining_balance, r.due_date, r.entry_type) %}
+        <tr>
+          <td class="nowrap" data-label="No. Transaksi"><a href="{{ url_for('receivables.detail', receivable_id=r.id) }}" style="font-weight:700;">{{ r.transaction_no }}</a></td>
+          <td data-label="Perusahaan">{{ r.store_name }}</td>
+          <td class="col-name" data-label="Pihak Terkait">{{ r.debtor_name }}{% if r.debtor_phone %} ({{ r.debtor_phone }}){% endif %}</td>
+          <td data-label="Jatuh Tempo">{{ r.due_date | date_id }}</td>
+          <td class="text-right money" data-label="Total"><strong>{{ r.total_amount | rupiah }}</strong></td>
+          <td data-label="Status"><span class="badge {{ r.badge_class }}">{{ r.status }}</span></td>
+          <td class="nowrap" data-label="Aksi">
+            <div class="action-btn-group">
+              <a href="{{ url_for('receivables.detail', receivable_id=r.id) }}" class="btn btn-outline btn-sm">Detail</a>
+              <a href="{{ url_for('payments.create', receivable_id=r.id) }}" class="btn btn-success btn-sm">Bayar</a>
+              {% if wa_link %}<a href="{{ wa_link }}" target="_blank" rel="noopener" class="btn btn-wa btn-sm" title="Kirim Pengingat WhatsApp">WA</a>{% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty-state"><p>Seluruh transaksi aktif sudah memiliki pembayaran.</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const cards = document.querySelectorAll("#reminderStatCards .kpi-card[data-target-section]");
+  const sections = document.querySelectorAll(".reminder-section");
+  let activeId = null;
+  function toggleSection(targetId) {
+    if (activeId === targetId) {
+      activeId = null;
+      cards.forEach(function (c) { c.classList.remove("is-active"); });
+      sections.forEach(function (s) { s.style.display = ""; s.classList.remove("section-flash"); });
+      return;
+    }
+    activeId = targetId;
+    cards.forEach(function (c) { c.classList.toggle("is-active", c.dataset.targetSection === targetId); });
+    sections.forEach(function (s) {
+      const m = s.id === targetId;
+      s.style.display = m ? "" : "none";
+      s.classList.toggle("section-flash", m);
+    });
+  }
+  cards.forEach(function (card) { card.addEventListener("click", function () { toggleSection(card.dataset.targetSection); }); });
+})();
+</script>
+{% endblock %}

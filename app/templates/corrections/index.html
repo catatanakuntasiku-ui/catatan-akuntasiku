@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Persetujuan Koreksi Transaksi{% endblock %}
+{% block topbar_title %}Persetujuan Koreksi &amp; Pembatalan Transaksi{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Persetujuan Koreksi</h2>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('corrections.index') }}" class="filter-bar">
+    <div class="form-group" style="flex:2 1 180px;">
+      <label class="form-label" for="cr_search">Cari</label>
+      <input id="cr_search" type="text" name="search" class="form-control" placeholder="No. koreksi / alasan..." value="{{ search }}">
+    </div>
+    {% if current_user.role == 'owner' %}
+    <div class="form-group">
+      <label class="form-label" for="cr_store">Perusahaan</label>
+      <select id="cr_store" name="store_id" class="form-control">
+        <option value="">Semua Perusahaan</option>
+        {% for s in stores %}
+        <option value="{{ s.id }}" {% if selected_store_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="form-group">
+      <label class="form-label" for="cr_scope">Cakupan</label>
+      <select id="cr_scope" name="scope" class="form-control">
+        <option value="">Semua Cakupan</option>
+        <option value="internal" {% if scope_filter == 'internal' %}selected{% endif %}>Internal (Owner)</option>
+        <option value="inter_store" {% if scope_filter == 'inter_store' %}selected{% endif %}>Antarperusahaan (2 Admin)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="cr_status">Status</label>
+      <select id="cr_status" name="status" class="form-control">
+        <option value="">Semua Status</option>
+        {% for k, meta in status_meta.items() %}
+        <option value="{{ k }}" {% if status_filter == k %}selected{% endif %}>{{ meta[0] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('corrections.index') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    {% if requests_list %}
+    <table class="data-table mobile-cards">
+      <thead>
+        <tr>
+          <th class="nowrap">No. Koreksi</th>
+          <th class="nowrap">Target</th>
+          <th class="col-name">Perusahaan</th>
+          <th class="col-desc">Alasan &amp; Pengaju</th>
+          <th class="nowrap">Status</th>
+          <th class="nowrap">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cr in requests_list %}
+        <tr>
+          <td class="nowrap" data-label="No. Koreksi">
+            <a href="{{ url_for('corrections.detail', correction_id=cr.id) }}" class="code-link" style="font-weight:700;">{{ cr.request_no }}</a>
+            <div class="badge-row"><span class="badge badge-sm badge-neutral">{{ '2 Admin' if cr.scope == 'inter_store' else 'Internal' }}</span></div>
+          </td>
+          <td class="nowrap" data-label="Target">
+            <strong>{{ cr.ref_no }}</strong>
+            <div class="cell-sub">{{ cr.request_type | upper }}</div>
+          </td>
+          <td class="col-name" data-label="Perusahaan">{{ cr.primary_store_name }}{% if cr.secondary_store_name %} &harr; {{ cr.secondary_store_name }}{% endif %}</td>
+          <td class="col-desc" data-label="Alasan">
+            <div>{{ cr.reason }}</div>
+            <div class="cell-sub">{{ cr.requested_by_name or '-' }} • {{ cr.created_at | date_id }}</div>
+          </td>
+          <td class="nowrap" data-label="Status"><span class="badge {{ cr.badge_class }}">{{ cr.status_label }}</span></td>
+          <td class="nowrap" data-label="Aksi"><a href="{{ url_for('corrections.detail', correction_id=cr.id) }}" class="btn btn-outline btn-sm">Tinjau</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <h3>Belum Ada Pengajuan Koreksi</h3>
+      <p>Seluruh pengajuan koreksi atau pembatalan transaksi akan tercatat di halaman ini lengkap dengan riwayat persetujuan.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

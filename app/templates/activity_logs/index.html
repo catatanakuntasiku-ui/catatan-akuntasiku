@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Audit Log Aktivitas{% endblock %}
+{% block topbar_title %}Audit Log Aktivitas Multi-Toko{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{{ 'Aktivitas Perusahaan' if is_scoped_admin else 'Audit Log' }}</h2>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('activity_logs.my_company') if is_scoped_admin else url_for('activity_logs.index') }}" class="filter-bar">
+    <div class="form-group" style="flex:2 1 180px;">
+      <label class="form-label" for="search">Cari Deskripsi / Username</label>
+      <input id="search" name="search" type="text" class="form-control" value="{{ search }}" placeholder="Kata kunci...">
+    </div>
+    {% if not is_scoped_admin %}
+    <div class="form-group">
+      <label class="form-label" for="store_id">Perusahaan</label>
+      <select id="store_id" name="store_id" class="form-control">
+        <option value="">Semua Perusahaan</option>
+        {% for s in stores %}
+        <option value="{{ s.id }}" {% if selected_store_id == s.id %}selected{% endif %}>{{ s.store_code }} - {{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="form-group">
+      <label class="form-label" for="action">Aksi</label>
+      <select id="action" name="action" class="form-control">
+        <option value="">Semua Aksi</option>
+        {% for act in actions %}
+        <option value="{{ act }}" {% if action == act %}selected{% endif %}>{{ act }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if not is_scoped_admin %}
+    <div class="form-group">
+      <label class="form-label" for="user_id">Pengguna</label>
+      <select id="user_id" name="user_id" class="form-control">
+        <option value="">Semua Pengguna</option>
+        {% for u in users %}
+        <option value="{{ u.id }}" {% if user_id == u.id %}selected{% endif %}>{{ u.username }} ({{ u.role }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="form-group"><label class="form-label" for="date_from">Dari</label><input id="date_from" name="date_from" type="date" class="form-control" value="{{ date_from }}"></div>
+    <div class="form-group"><label class="form-label" for="date_to">Sampai</label><input id="date_to" name="date_to" type="date" class="form-control" value="{{ date_to }}"></div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('activity_logs.my_company') if is_scoped_admin else url_for('activity_logs.index') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    {% if logs %}
+    <table class="data-table">
+      <thead>
+        <tr><th>Waktu</th><th>Pengguna</th><th>Toko Terkait</th><th>Aksi</th><th>Deskripsi</th><th>Detail Perubahan</th></tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td style="white-space:nowrap;">{{ log.created_at | date_id }}</td>
+          <td><strong>{{ log.username }}</strong> <span class="badge badge-neutral">{{ log.role }}</span></td>
+          <td>{{ log.store_name or 'Global / Owner' }}</td>
+          <td><span class="badge {{ 'badge-danger' if 'CANCEL' in log.action or 'VOID' in log.action or 'FAILED' in log.action else ('badge-success' if 'PAYMENT' in log.action or 'SETTLEMENT' in log.action else 'badge-info') }}">{{ log.action }}</span></td>
+          <td>{{ log.description }}</td>
+          <td class="text-muted" style="font-size:11.5px;max-width:260px;word-break:break-word;">{{ log.details_json if log.details_json != '{}' else '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty-state"><p>Belum ada catatan log aktivitas sesuai filter.</p></div>{% endif %}
+  </div>
+  {% include "_pagination.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,386 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block topbar_title %}Dashboard Piutang Usaha{% endblock %}
+
+{% block content %}
+{% set total_init = data.kpis.total_initial if data.kpis.total_initial > 0 else 1 %}
+{% set recv_pct = ((data.kpis.total_received / total_init) * 100) | round | int if data.kpis.total_initial > 0 else 0 %}
+{% set rem_pct = ((data.kpis.total_remaining / total_init) * 100) | round | int if data.kpis.total_initial > 0 else 0 %}
+
+<div class="page-header">
+  <div>
+    <h2>Ringkasan Keuangan Piutang</h2>
+    <p>Pantau posisi piutang pelanggan, penerimaan cicilan, dan tagihan jatuh tempo secara real-time.</p>
+  </div>
+  <div class="hero-metrics">
+    <div class="hero-metric-item">
+      <div class="label">Total Sisa Piutang</div>
+      <div class="val money" data-countup="{{ data.kpis.total_remaining }}" data-format="money">{{ data.kpis.total_remaining | rupiah }}</div>
+    </div>
+    <div class="hero-metric-item">
+      <div class="label">Jatuh Tempo</div>
+      <div class="val num">{{ data.kpis.overdue_count }} <span style="font-size:13px;font-weight:500;">nota</span></div>
+    </div>
+    <div class="header-actions">
+      {% if current_user.role == 'admin' %}
+      <a href="{{ url_for('payments.create') }}" class="btn btn-outline">Catat Pembayaran</a>
+      <a href="{{ url_for('receivables.create') }}" class="btn btn-hero">+ Tambah Piutang</a>
+      {% else %}
+      <a href="{{ url_for('reports.index') }}" class="btn btn-hero">Buka Laporan</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Asymmetric Bento Layout inspired by UI Reference -->
+<div class="bento-dashboard">
+  <!-- Left Column: Frosted Status Summary + White Checklist Reminder Cards -->
+  <div>
+    <div class="card-frosted">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;font-size:15.5px;font-weight:700;color:#fff;">Ringkasan Status Tagihan</h3>
+        <span style="font-size:11.5px;color:var(--sky-200);">{{ today_iso | date_id }}</span>
+      </div>
+      <div class="status-list">
+        <a href="{{ url_for('customers.index', debt_filter='has_debt') }}" class="status-row">
+          <span>Pelanggan Berpiutang</span>
+          <span class="status-count-pill">{{ data.kpis.customers_with_debt }}</span>
+        </a>
+        <a href="{{ url_for('receivables.index', status='active_unpaid') }}" class="status-row">
+          <span>Transaksi Belum Lunas</span>
+          <span class="status-count-pill warning">{{ data.kpis.unpaid_count }}</span>
+        </a>
+        <a href="{{ url_for('receivables.index', status='paid') }}" class="status-row">
+          <span>Transaksi Lunas</span>
+          <span class="status-count-pill success">{{ data.kpis.paid_count }}</span>
+        </a>
+        <a href="{{ url_for('receivables.index', status='overdue') }}" class="status-row">
+          <span>Piutang Jatuh Tempo</span>
+          <span class="status-count-pill danger">{{ data.kpis.overdue_count }}</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Pengingat Jatuh Tempo</h3>
+        <a href="{{ url_for('reminders.index') }}" class="btn btn-outline btn-sm">Semua</a>
+      </div>
+      <div class="card-body" style="padding-top:10px;padding-bottom:14px;">
+        {% if data.upcoming_due %}
+          {% for item in data.upcoming_due %}
+          <a href="{{ url_for('receivables.detail', receivable_id=item.id) }}" class="reminder-item" style="color:inherit;">
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <span class="reminder-dot {{ 'danger' if item.days_to_due < 0 else ('warning' if item.days_to_due == 0 else 'info') }}">!</span>
+              <div>
+                <div style="font-weight:700;font-size:13px;color:var(--navy-800);">{{ item.customer_name }}</div>
+                <div class="text-muted" style="font-size:11.5px;">
+                  {{ item.transaction_no }} •
+                  {% if item.days_to_due < 0 %}
+                    <span class="text-danger">Lewat {{ item.days_to_due | abs }} hari</span>
+                  {% elif item.days_to_due == 0 %}
+                    <span class="text-warning">Hari ini</span>
+                  {% else %}
+                    {{ item.days_to_due }} hari lagi
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            <div class="money" style="font-weight:700;font-size:12.5px;color:var(--navy-800);">{{ item.remaining_balance | rupiah }}</div>
+          </a>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state" style="padding:18px 8px;">
+            <p style="margin:0;">Tidak ada piutang jatuh tempo dalam {{ days_ahead }} hari ke depan.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Akses Cepat Laporan</h3>
+      </div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+        <a href="{{ url_for('reports.index', type='unpaid') }}" class="btn btn-outline" style="justify-content:space-between;">
+          <span>Laporan Belum Lunas</span>
+          <span>&rarr;</span>
+        </a>
+        <a href="{{ url_for('reports.index', type='overdue') }}" class="btn btn-outline" style="justify-content:space-between;">
+          <span>Laporan Jatuh Tempo</span>
+          <span>&rarr;</span>
+        </a>
+        <a href="{{ url_for('reports.export_excel', type='all') }}" class="btn btn-success" style="justify-content:space-between;">
+          <span>Export Excel Semua Piutang</span>
+          <span>.xlsx</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Main Workspace Panel -->
+  <div>
+    <!-- Interactive Statistic Cards -->
+    <div class="kpi-grid-3" id="dashboardStatGrid">
+      <div class="kpi-card clickable" data-stat-focus="receivables" tabindex="0" role="button" title="Klik untuk memfokuskan grafik & transaksi piutang">
+        <div class="kpi-label">Total Piutang Awal</div>
+        <div class="kpi-value money" data-countup="{{ data.kpis.total_initial }}" data-format="money">{{ data.kpis.total_initial | rupiah }}</div>
+        <div class="kpi-mini-meter"><span style="width: 100%;"></span></div>
+        <div class="kpi-footer-row">
+          <span class="kpi-sub" style="margin:0;">100% kredit tercatat</span>
+          <a href="{{ url_for('receivables.index') }}" class="kpi-pill-hint" onclick="event.stopPropagation();">Daftar &rarr;</a>
+        </div>
+      </div>
+
+      <div class="kpi-card clickable accent-success" data-stat-focus="payments" tabindex="0" role="button" title="Klik untuk memfokuskan grafik pembayaran masuk">
+        <div class="kpi-label">Total Pembayaran Diterima</div>
+        <div class="kpi-value money text-success" data-countup="{{ data.kpis.total_received }}" data-format="money">{{ data.kpis.total_received | rupiah }}</div>
+        <div class="kpi-mini-meter"><span style="width: {{ recv_pct }}%;"></span></div>
+        <div class="kpi-footer-row">
+          <span class="kpi-sub" style="margin:0;">{{ recv_pct }}% tertagih</span>
+          <a href="{{ url_for('payments.history') }}" class="kpi-pill-hint" onclick="event.stopPropagation();">Riwayat &rarr;</a>
+        </div>
+      </div>
+
+      <div class="kpi-card clickable accent-sky" data-stat-focus="remaining" tabindex="0" role="button" title="Klik untuk menyorot transaksi yang masih memiliki sisa tagihan">
+        <div class="kpi-label">Total Sisa Piutang</div>
+        <div class="kpi-value money" data-countup="{{ data.kpis.total_remaining }}" data-format="money">{{ data.kpis.total_remaining | rupiah }}</div>
+        <div class="kpi-mini-meter"><span style="width: {{ rem_pct }}%;"></span></div>
+        <div class="kpi-footer-row">
+          <span class="kpi-sub" style="margin:0;">{{ rem_pct }}% belum lunas</span>
+          <a href="{{ url_for('receivables.index', status='active_unpaid') }}" class="kpi-pill-hint" onclick="event.stopPropagation();">Tagihan &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="statFocusBanner" class="alert alert-info" style="display:none;margin-bottom:16px;">
+      <span id="statFocusText"></span>
+      <button type="button" id="resetStatFocusBtn" class="btn btn-outline btn-sm">Reset Fokus</button>
+    </div>
+
+    <div class="card" id="dashboardChartCard">
+      <div class="card-header">
+        <h3 class="card-title">Grafik Pembayaran &amp; Piutang Per Bulan</h3>
+        <div class="chart-mode-pills" role="group" aria-label="Mode Grafik">
+          <button type="button" class="chart-mode-btn active" data-chart-mode="both">Gabungan</button>
+          <button type="button" class="chart-mode-btn" data-chart-mode="payments">Pembayaran</button>
+          <button type="button" class="chart-mode-btn" data-chart-mode="receivables">Piutang Baru</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="monthlyPaymentChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="recentTxCard">
+      <div class="card-header">
+        <h3 class="card-title">Daftar Transaksi Terbaru</h3>
+        <a href="{{ url_for('receivables.index') }}" class="btn btn-outline btn-sm">Lihat Semua</a>
+      </div>
+      <div class="table-responsive">
+        {% if data.recent_transactions %}
+        <table class="data-table" id="recentTxTable">
+          <thead>
+            <tr>
+              <th>No. Transaksi</th>
+              <th>Pelanggan</th>
+              <th>Jatuh Tempo</th>
+              <th class="text-right">Total</th>
+              <th class="text-right">Dibayar</th>
+              <th class="text-right">Sisa</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in data.recent_transactions %}
+            <tr data-status-code="{{ r.status_code }}" data-has-payment="{{ '1' if r.total_received > 0 else '0' }}" data-has-remaining="{{ '1' if r.remaining_balance > 0 and not r.is_cancelled else '0' }}">
+              <td class="nowrap"><a href="{{ url_for('receivables.detail', receivable_id=r.id) }}" style="font-weight:700;">{{ r.transaction_no }}</a></td>
+              <td><a href="{{ url_for('customers.detail', customer_id=r.customer_id) }}">{{ r.customer_name }}</a></td>
+              <td>{{ r.due_date | date_id }}</td>
+              <td class="text-right money">{{ r.total_amount | rupiah }}</td>
+              <td class="text-right money text-success">{{ r.total_received | rupiah }}</td>
+              <td class="text-right money"><strong>{{ r.remaining_balance | rupiah }}</strong></td>
+              <td><span class="badge {{ r.badge_class }}">{{ r.status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+          <h3>Belum Ada Transaksi Piutang</h3>
+          <p>Mulai dengan menambahkan data pelanggan dan mencatat transaksi piutang pertama Anda.</p>
+          {% if current_user.role == 'admin' %}
+          <a href="{{ url_for('customers.index') }}" class="btn btn-primary btn-sm">Kelola Pelanggan</a>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script>
+(function () {
+  const ctx = document.getElementById("monthlyPaymentChart");
+  let chart = null;
+
+  const payDataset = {
+    label: "Pembayaran Diterima",
+    data: {{ data.chart.payments | tojson }},
+    backgroundColor: "#0EA5E9",
+    hoverBackgroundColor: "#0284C7",
+    borderRadius: 8,
+    barPercentage: 0.58
+  };
+
+  const recDataset = {
+    label: "Piutang Baru",
+    data: {{ data.chart.receivables | tojson }},
+    backgroundColor: "#0F294A",
+    hoverBackgroundColor: "#1E4D85",
+    borderRadius: 8,
+    barPercentage: 0.58
+  };
+
+  if (ctx && typeof Chart !== "undefined") {
+    chart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: {{ data.chart.labels | tojson }},
+        datasets: [payDataset, recDataset]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            position: "top",
+            labels: { usePointStyle: true, boxWidth: 8 }
+          },
+          tooltip: {
+            callbacks: {
+              label: function (context) {
+                return context.dataset.label + ": " + window.formatRupiah(context.parsed.y);
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: function (value) {
+                return window.formatRupiah(value);
+              }
+            },
+            grid: { color: "#E2E8F0" }
+          },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  function setChartMode(mode) {
+    document.querySelectorAll(".chart-mode-btn").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.chartMode === mode);
+    });
+    if (!chart) return;
+    if (mode === "payments") {
+      chart.data.datasets = [payDataset];
+    } else if (mode === "receivables") {
+      chart.data.datasets = [recDataset];
+    } else {
+      chart.data.datasets = [payDataset, recDataset];
+    }
+    chart.update();
+  }
+
+  document.querySelectorAll(".chart-mode-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setChartMode(btn.dataset.chartMode);
+    });
+  });
+
+  // Interactive Statistic Cards on Dashboard
+  const statCards = document.querySelectorAll("#dashboardStatGrid .kpi-card[data-stat-focus]");
+  const focusBanner = document.getElementById("statFocusBanner");
+  const focusText = document.getElementById("statFocusText");
+  const resetFocusBtn = document.getElementById("resetStatFocusBtn");
+  const txRows = document.querySelectorAll("#recentTxTable tbody tr");
+  let activeFocus = null;
+
+  const chartCard = document.getElementById("dashboardChartCard");
+
+  function applyStatFocus(focus) {
+    if (chartCard) chartCard.classList.remove("section-flash");
+    if (activeFocus === focus || !focus) {
+      activeFocus = null;
+      statCards.forEach(function (c) { c.classList.remove("is-active"); });
+      txRows.forEach(function (r) { r.classList.remove("row-focus"); r.style.display = ""; });
+      if (focusBanner) focusBanner.style.display = "none";
+      setChartMode("both");
+      return;
+    }
+
+    activeFocus = focus;
+    statCards.forEach(function (c) {
+      c.classList.toggle("is-active", c.dataset.statFocus === focus);
+    });
+    if (chartCard) chartCard.classList.add("section-flash");
+
+    if (focus === "receivables") {
+      setChartMode("receivables");
+      txRows.forEach(function (r) {
+        const active = r.dataset.statusCode !== "cancelled";
+        r.style.display = active ? "" : "none";
+        r.classList.toggle("row-focus", active);
+      });
+      if (focusText) focusText.textContent = "Fokus aktif: Total Piutang Awal — grafik menampilkan piutang baru per bulan & tabel menyorot transaksi aktif.";
+    } else if (focus === "payments") {
+      setChartMode("payments");
+      txRows.forEach(function (r) {
+        const paid = r.dataset.hasPayment === "1";
+        r.style.display = paid ? "" : "none";
+        r.classList.toggle("row-focus", paid);
+      });
+      if (focusText) focusText.textContent = "Fokus aktif: Pembayaran Diterima — grafik menampilkan pembayaran masuk & tabel menyorot transaksi yang sudah dibayar.";
+    } else if (focus === "remaining") {
+      setChartMode("both");
+      txRows.forEach(function (r) {
+        const rem = r.dataset.hasRemaining === "1";
+        r.style.display = rem ? "" : "none";
+        r.classList.toggle("row-focus", rem);
+      });
+      if (focusText) focusText.textContent = "Fokus aktif: Sisa Piutang — tabel menampilkan transaksi yang masih memiliki saldo tagihan.";
+    }
+
+    if (focusBanner) focusBanner.style.display = "flex";
+  }
+
+  statCards.forEach(function (card) {
+    card.addEventListener("click", function () {
+      applyStatFocus(card.dataset.statFocus);
+    });
+    card.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        applyStatFocus(card.dataset.statFocus);
+      }
+    });
+  });
+
+  if (resetFocusBtn) {
+    resetFocusBtn.addEventListener("click", function () {
+      applyStatFocus(null);
+    });
+  }
+})();
+</script>
+{% endblock %}

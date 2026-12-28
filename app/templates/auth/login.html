@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — {{ app_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ asset_v }}">
+</head>
+<body class="login-page">
+  <div class="login-card" style="max-width:470px;">
+    <div class="login-brand">
+      <span class="brand-mark">CA</span>
+      <div>
+        <div style="font-weight:800;color:var(--navy-800);font-size:15.5px;">{{ app_name }}</div>
+        <div style="font-size:12px;color:var(--text-muted);">Hutang, Piutang &amp; Peminjaman Barang</div>
+      </div>
+    </div>
+
+    <h2>Masuk ke Sistem</h2>
+    <p class="subtitle">
+      {% if mode == 'demo' or demo_only %}
+      Lingkungan simulasi terpisah untuk 4 perusahaan.
+      {% else %}
+      Masukkan akun perusahaan atau Owner untuk melanjutkan.
+      {% endif %}
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="alerts-stack">
+        {% for category, msg in messages %}
+        <div class="alert alert-{{ category }}">
+          <span>{{ msg }}</span>
+          <button type="button" class="alert-close" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" action="{{ url_for('auth.login') }}" id="loginForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next_url or '' }}">
+      <input type="hidden" name="app_mode" value="{{ 'demo' if (mode == 'demo' or demo_only) else 'ops' }}">
+
+      {% if demo_only %}
+      <div class="alert alert-warning" style="margin-bottom:14px;font-size:12.5px;">
+        <span><strong>Mode Demo Publik Aktif:</strong> Akses terkunci pada database demo 4 perusahaan (data operasional terlindungi).</span>
+      </div>
+      {% elif mode == 'demo' %}
+      <div class="alert alert-warning" style="margin-bottom:14px;font-size:12.5px;">
+        <span><strong>Mode Demo Aktif:</strong> Perubahan hanya tersimpan di database demo.</span>
+      </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label class="form-label" for="username">Username</label>
+        <input id="username" name="username" type="text" class="form-control" value="{{ username or '' }}" placeholder="{{ 'Contoh: owner_demo atau toko1_demo' if (mode == 'demo' or demo_only) else 'Masukkan username' }}" autocomplete="username" required autofocus>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input id="password" name="password" type="password" class="form-control" placeholder="Masukkan password Anda" autocomplete="current-password" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;margin-top:4px;">
+        {{ 'Masuk ke Mode Demo' if (mode == 'demo' or demo_only) else 'Masuk ke Dashboard' }}
+      </button>
+    </form>
+
+    {% if mode == 'demo' or demo_only %}
+    <div id="demoQuickBox" style="margin-top:16px;padding:12px 14px;border-radius:12px;background:#f0f9ff;border:1px solid #bae6fd;font-size:12px;">
+      <div style="font-weight:700;color:var(--navy-800);margin-bottom:6px;">Akun Demo Cepat:</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('owner_demo','DemoOwner#2026!')">Owner Demo</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('toko1_demo','DemoToko#2026!')">Citra Persada</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('toko2_demo','DemoToko#2026!')">Toko Dua</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('toko3_demo','DemoToko#2026!')">Bmart</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('toko4_demo','DemoToko#2026!')">Welcome Mart</button>
+      </div>
+    </div>
+    {% if not demo_only %}
+    <div style="margin-top:16px;text-align:center;font-size:12.5px;">
+      <a href="{{ url_for('auth.login') }}" style="color:var(--text-muted);font-weight:600;">&larr; Kembali ke Login Operasional</a>
+    </div>
+    {% endif %}
+    {% elif show_demo_switch %}
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-color);text-align:center;font-size:12.5px;">
+      <span class="text-muted">Ingin simulasi data contoh?</span>
+      <a href="{{ url_for('auth.login', mode='demo') }}" style="font-weight:600;margin-left:4px;">Coba Mode Demo &rarr;</a>
+    </div>
+    {% endif %}
+  </div>
+  <script src="{{ url_for('static', filename='js/app.js') }}?v={{ asset_v }}"></script>
+  <script>
+    function fillDemo(u, p) {
+      document.getElementById("username").value = u;
+      document.getElementById("password").value = p;
+    }
+  </script>
+</body>
+</html>

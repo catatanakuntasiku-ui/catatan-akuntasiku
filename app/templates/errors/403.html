@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Akses Ditolak{% endblock %}
+{% block topbar_title %}Akses Dibatasi{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="empty-state">
+    <h3 style="font-size:22px;color:var(--danger-600);">403 — Akses Tidak Diizinkan</h3>
+    <p>Peran akun Anda (<strong>{{ current_user.role if current_user else '-' }}</strong>) tidak memiliki hak akses untuk membuka halaman atau menjalankan tindakan ini.</p>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Kembali ke Dashboard</a>
+  </div>
+</div>
+{% endblock %}

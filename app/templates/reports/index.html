@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Laporan Keuangan{% endblock %}
+{% block topbar_title %}Laporan &amp; Konsolidasi{% endblock %}
+
+{% block content %}
+{% set grp_keuangan = ['all', 'payables', 'payments', 'unpaid', 'settled'] %}
+{% set grp_antar = ['inter_store', 'by_store', 'external_consolidated', 'debtors'] %}
+{% set grp_pinjam = ['borrows', 'item_returns', 'unreturned_items'] %}
+{% set grp_audit = ['overdue_all', 'admin_activity'] %}
+{% if report_type in grp_antar %}{% set active_group = 'antar' %}
+{% elif report_type in grp_pinjam %}{% set active_group = 'pinjam' %}
+{% elif report_type in grp_audit %}{% set active_group = 'audit' %}
+{% else %}{% set active_group = 'keuangan' %}{% endif %}
+
+<div class="page-header">
+  <div>
+    <h2>{{ report.title }}</h2>
+  </div>
+  <div class="header-actions no-print">
+    <a href="{{ url_for('reports.export_workbook', store_id=selected_store_id or '', date_from=date_from, date_to=date_to) }}" class="btn btn-success">Rekap Lengkap (.xlsx)</a>
+    <a href="{{ url_for('reports.export_excel', type=report_type, store_id=selected_store_id or '', date_from=date_from, date_to=date_to, category=category, receivable_type=receivable_type, status=status_filter, search=search) }}" class="btn btn-outline">Export Tab (.xlsx)</a>
+    <a href="{{ url_for('reports.export_pdf', type=report_type, store_id=selected_store_id or '', date_from=date_from, date_to=date_to, category=category, receivable_type=receivable_type, status=status_filter, search=search) }}" class="btn btn-danger">Export PDF</a>
+    <button type="button" class="btn btn-outline" onclick="window.print()">Cetak</button>
+  </div>
+</div>
+
+<!-- 4 Kategori Utama Laporan -->
+<div class="report-nav-stack no-print">
+  <div class="tab-pills report-group-tabs">
+    <a href="{{ url_for('reports.index', type='all') }}" class="tab-pill {% if active_group == 'keuangan' %}active{% endif %}">Hutang &amp; Piutang</a>
+    <a href="{{ url_for('reports.index', type='inter_store') }}" class="tab-pill {% if active_group == 'antar' %}active{% endif %}">Antarperusahaan</a>
+    <a href="{{ url_for('reports.index', type='borrows') }}" class="tab-pill {% if active_group == 'pinjam' %}active{% endif %}">Peminjaman Barang</a>
+    <a href="{{ url_for('reports.index', type='overdue_all') }}" class="tab-pill {% if active_group == 'audit' %}active{% endif %}">Pengawasan &amp; Audit</a>
+  </div>
+
+  <div class="sub-tab-pills">
+    {% if active_group == 'keuangan' %}
+      <a href="{{ url_for('reports.index', type='all') }}" class="sub-tab-pill {% if report_type == 'all' %}active{% endif %}">Piutang</a>
+      <a href="{{ url_for('reports.index', type='payables') }}" class="sub-tab-pill {% if report_type == 'payables' %}active{% endif %}">Hutang</a>
+      <a href="{{ url_for('reports.index', type='payments') }}" class="sub-tab-pill {% if report_type == 'payments' %}active{% endif %}">Pembayaran</a>
+      <a href="{{ url_for('reports.index', type='unpaid') }}" class="sub-tab-pill {% if report_type == 'unpaid' %}active{% endif %}">Belum Lunas</a>
+      <a href="{{ url_for('reports.index', type='settled') }}" class="sub-tab-pill {% if report_type == 'settled' %}active{% endif %}">Pelunasan</a>
+    {% elif active_group == 'antar' %}
+      <a href="{{ url_for('reports.index', type='inter_store') }}" class="sub-tab-pill {% if report_type == 'inter_store' %}active{% endif %}">Transaksi Antarperusahaan</a>
+      {% if current_user.role == 'owner' %}
+      <a href="{{ url_for('reports.index', type='by_store') }}" class="sub-tab-pill {% if report_type == 'by_store' %}active{% endif %}">Per Perusahaan</a>
+      <a href="{{ url_for('reports.index', type='external_consolidated') }}" class="sub-tab-pill {% if report_type == 'external_consolidated' %}active{% endif %}">Gabungan Eksternal</a>
+      {% endif %}
+      <a href="{{ url_for('reports.index', type='debtors') }}" class="sub-tab-pill {% if report_type == 'debtors' %}active{% endif %}">Pihak Terkait</a>
+    {% elif active_group == 'pinjam' %}
+      <a href="{{ url_for('reports.index', type='borrows') }}" class="sub-tab-pill {% if report_type == 'borrows' %}active{% endif %}">Peminjaman</a>
+      <a href="{{ url_for('reports.index', type='item_returns') }}" class="sub-tab-pill {% if report_type == 'item_returns' %}active{% endif %}">Pengembalian</a>
+      <a href="{{ url_for('reports.index', type='unreturned_items') }}" class="sub-tab-pill {% if report_type == 'unreturned_items' %}active{% endif %}">Belum Kembali</a>
+    {% else %}
+      <a href="{{ url_for('reports.index', type='overdue_all') }}" class="sub-tab-pill {% if report_type == 'overdue_all' %}active{% endif %}">Keterlambatan</a>
+      <a href="{{ url_for('reports.index', type='admin_activity') }}" class="sub-tab-pill {% if report_type == 'admin_activity' %}active{% endif %}">Aktivitas Admin</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('reports.index') }}" class="filter-bar">
+    <input type="hidden" name="type" value="{{ report_type }}">
+    <div class="form-group">
+      <label class="form-label" for="search">Cari Nama / No.</label>
+      <input id="search" name="search" type="text" class="form-control" value="{{ search }}" placeholder="Kata kunci...">
+    </div>
+    {% if current_user.role == 'owner' %}
+    <div class="form-group">
+      <label class="form-label" for="store_id">Toko</label>
+      <select id="store_id" name="store_id" class="form-control">
+        <option value="">Semua 4 Toko</option>
+        {% for s in stores %}
+        <option value="{{ s.id }}" {% if selected_store_id == s.id %}selected{% endif %}>{{ s.store_code }} - {{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="form-group">
+      <label class="form-label" for="category">Kategori Debitur</label>
+      <select id="category" name="category" class="form-control">
+        <option value="">Semua Kategori</option>
+        {% for k, lbl in categories.items() %}
+        <option value="{{ k }}" {% if category == k %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="date_from">Dari Tanggal</label>
+      <input id="date_from" name="date_from" type="date" class="form-control" value="{{ date_from }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="date_to">Sampai Tanggal</label>
+      <input id="date_to" name="date_to" type="date" class="form-control" value="{{ date_to }}">
+    </div>
+    <div class="form-group" style="max-width:220px;">
+      <label class="form-label" for="status">Status</label>
+      <select id="status" name="status" class="form-control">
+        <option value="">Semua</option>
+        <option value="active_unpaid" {% if status_filter == 'active_unpaid' %}selected{% endif %}>Belum Lunas</option>
+        <option value="unpaid" {% if status_filter == 'unpaid' %}selected{% endif %}>BELUM LUNAS</option>
+        <option value="installment" {% if status_filter == 'installment' %}selected{% endif %}>CICILAN</option>
+        <option value="overdue" {% if status_filter == 'overdue' %}selected{% endif %}>JATUH TEMPO</option>
+        <option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>LUNAS</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('reports.index', type=report_type) }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  <div class="card-body" style="border-bottom:1px solid var(--border-color);background:#f8fafc;">
+    <div class="info-grid">
+      {% for label, val in report.summary %}
+      <div class="info-item">
+        <label>{{ label }}</label>
+        <div class="money" style="font-size:15.5px;color:var(--navy-800);">{{ val }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="table-responsive report-table-wrap">
+    {% if report.rows %}
+    <table class="data-table table-compact">
+      <thead>
+        <tr>
+          {% for col in report.columns %}<th>{{ col }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in report.rows %}
+        <tr>
+          {% for cell in r.cells %}
+          <td class="{{ 'money nowrap' if cell.startswith('Rp ') or cell.startswith('-Rp ') else ('nowrap' if cell.startswith(('DEB-', 'PIU-', 'HTG-', 'PAY-', 'INT-', 'STL-', 'PJM-', 'KMB-', 'KOR-', 'TK-')) else '') }}">{{ cell }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><h3>Tidak Ada Data Laporan</h3><p>Belum ada data sesuai filter yang dipilih.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

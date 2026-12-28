@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Catat Pembayaran{% endblock %}
+{% block topbar_title %}Catat Pembayaran Piutang{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Catat Pembayaran</h2>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('payments.history') }}" class="btn btn-outline">Riwayat Pembayaran</a>
+  </div>
+</div>
+
+{% if not open_receivables %}
+<div class="card">
+  <div class="empty-state">
+    <h3>Semua Piutang Sudah Lunas</h3>
+    <p>Tidak ada transaksi piutang aktif yang memiliki sisa tagihan pada toko ini.</p>
+    <a href="{{ url_for('receivables.index') }}" class="btn btn-primary">Lihat Daftar Piutang</a>
+  </div>
+</div>
+{% else %}
+<form method="post" action="{{ url_for('payments.create') }}" enctype="multipart/form-data" id="paymentForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="grid-form-split">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Detail Pembayaran</h3></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label" for="receivable_search">Cari Nama / No. Transaksi *</label>
+          <input type="hidden" id="receivable_id" name="receivable_id" value="{{ selected_receivable_id or '' }}">
+          <input
+            id="receivable_search"
+            type="text"
+            class="form-control"
+            autocomplete="off"
+            required
+            placeholder="Ketik nama atau no. transaksi (contoh: Budi / PIU-0001)"
+          >
+          <small class="form-help" id="receivableMatchHint" style="color:var(--danger);display:none;">Pilih salah satu hasil pencarian.</small>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="payment_date">Tanggal Pembayaran *</label>
+            <input id="payment_date" name="payment_date" type="date" class="form-control" value="{{ form_data.get('payment_date') or today }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="payment_method">Metode Pembayaran *</label>
+            <select id="payment_method" name="payment_method" class="form-control" required>
+              {% for k, lbl in payment_methods.items() %}
+              <option value="{{ k }}" {% if form_data.get('payment_method') == k %}selected{% endif %}>{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label class="form-label" for="amount">Nominal Pembayaran (Rp) *</label>
+            <button type="button" id="fillFullAmountBtn" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11.5px;">Isi Pelunasan Penuh</button>
+          </div>
+          <input id="amount" name="amount" type="text" data-money="true" class="form-control" value="{{ form_data.get('amount') or '' }}" required placeholder="Contoh: 1.000.000">
+          <small class="form-help" id="amountHint">Pilih transaksi terlebih dahulu untuk melihat sisa piutang.</small>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="attachment">Bukti Pembayaran (PNG/JPG/PDF)</label>
+            <input id="attachment" name="attachment" type="file" class="form-control" accept=".png,.jpg,.jpeg,.pdf">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="notes">Keterangan</label>
+            <input id="notes" name="notes" type="text" class="form-control" value="{{ form_data.get('notes') or '' }}" placeholder="Contoh: Cicilan ke-2 / Pelunasan">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Simulasi Saldo Piutang</h3></div>
+      <div class="card-body">
+        <div style="background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:12px;padding:16px;margin-bottom:16px;">
+          <div class="text-muted" style="font-size:12px;">Debitur &amp; Toko</div>
+          <div id="infoDebtor" style="font-weight:700;margin-bottom:10px;">-</div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="text-muted">Total Transaksi</span><strong id="infoTotal" class="money">Rp 0</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="text-muted">Sudah Dibayar</span><strong id="infoReceived" class="money text-success">Rp 0</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="text-muted">Sisa Piutang Saat Ini</span><strong id="infoRemaining" class="money text-danger">Rp 0</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="text-muted">Pembayaran Ini</span><strong id="infoPaying" class="money text-success">Rp 0</strong></div>
+          <hr style="border:none;border-top:1px solid var(--border-color);margin:10px 0;">
+          <div style="display:flex;justify-content:space-between;font-size:15px;"><strong>Sisa Setelah Bayar</strong><strong id="infoAfter" class="money">Rp 0</strong></div>
+          <div id="overpayWarning" class="alert alert-danger" style="display:none;margin-top:12px;margin-bottom:0;padding:8px 10px;font-size:12px;">Nominal melebihi sisa piutang!</div>
+        </div>
+        <button type="submit" id="submitPayBtn" class="btn btn-success" style="width:100%;padding:11px;">Simpan Pembayaran &amp; Cetak Bukti</button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const openRecItems = [
+    {% for r in open_receivables %}
+    {
+      id: {{ r.id }},
+      label: {{ (r.transaction_no ~ ' — ' ~ r.debtor_name) | tojson }},
+      sub: {{ (r.store_name ~ ' • ' ~ r.status ~ ' • Jatuh tempo ' ~ (r.due_date | date_id)) | tojson }},
+      meta: {{ ('Sisa ' ~ (r.remaining_balance | rupiah)) | tojson }},
+      keywords: {{ (r.transaction_no ~ ' ' ~ r.debtor_name ~ ' ' ~ r.debtor_code ~ ' ' ~ r.store_name) | tojson }},
+      store: {{ r.store_name | tojson }},
+      debtor: {{ (r.debtor_code ~ ' - ' ~ r.debtor_name) | tojson }},
+      total: {{ r.total_amount }},
+      received: {{ r.total_received }},
+      remaining: {{ r.remaining_balance }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  const hiddenIdEl = document.getElementById("receivable_id");
+  const searchEl = document.getElementById("receivable_search");
+  const matchHint = document.getElementById("receivableMatchHint");
+  const formEl = document.getElementById("paymentForm");
+  const amountInput = document.getElementById("amount");
+  const fillBtn = document.getElementById("fillFullAmountBtn");
+  const hintEl = document.getElementById("amountHint");
+  const warnEl = document.getElementById("overpayWarning");
+  const submitBtn = document.getElementById("submitPayBtn");
+
+  let selectedItem = null;
+
+  function refreshPreview() {
+    if (!selectedItem) {
+      document.getElementById("infoDebtor").textContent = "-";
+      document.getElementById("infoTotal").textContent = "Rp 0";
+      document.getElementById("infoReceived").textContent = "Rp 0";
+      document.getElementById("infoRemaining").textContent = "Rp 0";
+      document.getElementById("infoPaying").textContent = "Rp 0";
+      document.getElementById("infoAfter").textContent = "Rp 0";
+      if (hintEl) hintEl.textContent = "Ketik nama atau no. transaksi untuk melihat sisa.";
+      if (warnEl) warnEl.style.display = "none";
+      if (submitBtn) submitBtn.disabled = false;
+      return;
+    }
+    const paying = window.parseMoneyInt(amountInput.value);
+    document.getElementById("infoDebtor").textContent = selectedItem.debtor + " (" + selectedItem.store + ")";
+    document.getElementById("infoTotal").textContent = window.formatRupiah(selectedItem.total);
+    document.getElementById("infoReceived").textContent = window.formatRupiah(selectedItem.received);
+    document.getElementById("infoRemaining").textContent = window.formatRupiah(selectedItem.remaining);
+    document.getElementById("infoPaying").textContent = window.formatRupiah(paying);
+    if (hintEl) hintEl.textContent = "Maksimal: " + window.formatRupiah(selectedItem.remaining);
+
+    const afterEl = document.getElementById("infoAfter");
+    if (paying > selectedItem.remaining) {
+      afterEl.textContent = "Melebihi batas";
+      afterEl.className = "money text-danger";
+      if (warnEl) warnEl.style.display = "flex";
+      if (submitBtn) submitBtn.disabled = true;
+    } else {
+      const after = Math.max(0, selectedItem.remaining - paying);
+      afterEl.textContent = window.formatRupiah(after) + (after === 0 && paying > 0 ? " (LUNAS)" : "");
+      afterEl.className = after === 0 ? "money text-success" : "money";
+      if (warnEl) warnEl.style.display = "none";
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+
+  const ac = window.initAutocomplete({
+    input: searchEl,
+    hidden: hiddenIdEl,
+    emptyText: "Transaksi tidak ditemukan",
+    getItems: function () { return openRecItems; },
+    onSelect: function (item) {
+      selectedItem = item;
+      if (matchHint) matchHint.style.display = "none";
+      refreshPreview();
+    },
+  });
+
+  if (hiddenIdEl && hiddenIdEl.value) {
+    const pre = openRecItems.find(function (it) { return String(it.id) === String(hiddenIdEl.value); });
+    if (pre && ac) ac.pick(pre);
+  }
+
+  if (amountInput) amountInput.addEventListener("input", refreshPreview);
+  if (fillBtn) {
+    fillBtn.addEventListener("click", function () {
+      if (selectedItem) {
+        amountInput.value = String(selectedItem.remaining).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        refreshPreview();
+      }
+    });
+  }
+  if (formEl) {
+    formEl.addEventListener("submit", function (e) {
+      if (!hiddenIdEl.value) {
+        e.preventDefault();
+        if (matchHint) matchHint.style.display = "block";
+        searchEl.focus();
+      }
+    });
+  }
+  refreshPreview();
+})();
+</script>
+{% endblock %}

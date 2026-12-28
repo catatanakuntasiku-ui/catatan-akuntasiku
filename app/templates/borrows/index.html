@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Peminjaman Barang Antarperusahaan{% endblock %}
+{% block topbar_title %}Peminjaman Barang Antarperusahaan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Peminjaman Barang</h2>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-outline" onclick="openModal('itemMasterModal')">Referensi Barang</button>
+    <a href="{{ url_for('reports.index', type='unreturned_items') }}" class="btn btn-outline">Laporan Belum Kembali</a>
+    <a href="{{ url_for('borrows.create') }}" class="btn btn-hero">+ Ajukan Peminjaman</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('borrows.index') }}" class="filter-bar">
+    <div class="form-group" style="flex:1.5 1 170px;">
+      <label class="form-label" for="bw_search">Cari</label>
+      <input id="bw_search" type="text" name="search" class="form-control" placeholder="No. / barang / perusahaan..." value="{{ search }}">
+    </div>
+    {% if current_user.role == 'owner' %}
+    <div class="form-group" style="flex:1 1 140px;">
+      <label class="form-label" for="bw_store">Perusahaan</label>
+      <select id="bw_store" name="store_id" class="form-control">
+        <option value="">Semua Perusahaan</option>
+        {% for s in stores %}
+        <option value="{{ s.id }}" {% if selected_store_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="form-group" style="flex:1 1 130px;">
+      <label class="form-label" for="bw_side">Posisi</label>
+      <select id="bw_side" name="side" class="form-control">
+        <option value="">Semua Posisi</option>
+        <option value="owner" {% if role_side == 'owner' %}selected{% endif %}>Sebagai Pemilik</option>
+        <option value="borrower" {% if role_side == 'borrower' %}selected{% endif %}>Sebagai Peminjam</option>
+      </select>
+    </div>
+    <div class="form-group" style="flex:1 1 130px;">
+      <label class="form-label" for="bw_status">Status</label>
+      <select id="bw_status" name="status" class="form-control">
+        <option value="">Semua Status</option>
+        {% for k, meta in status_meta.items() %}
+        <option value="{{ k }}" {% if status_filter == k %}selected{% endif %}>{{ meta[0] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap;padding-bottom:9px;">
+      <input type="checkbox" name="unreturned" value="1" {% if unreturned_only %}checked{% endif %}> Belum Kembali
+    </label>
+    <div style="display:flex;gap:6px;padding-bottom:1px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('borrows.index') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    {% if borrows %}
+    <table class="data-table mobile-cards">
+      <thead>
+        <tr>
+          <th class="nowrap">No. Pinjam</th>
+          <th class="col-wide">Alur &amp; Barang</th>
+          <th class="nowrap">Pinjam / Target</th>
+          <th class="text-right nowrap">Pinjam / Baik</th>
+          <th class="text-right nowrap">Sisa / Masalah</th>
+          <th class="nowrap">Status</th>
+          <th class="nowrap">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in borrows %}
+        <tr>
+          <td class="nowrap" data-label="No. Pinjam"><a href="{{ url_for('borrows.detail', borrow_id=b.id) }}" class="code-link" style="font-weight:700;">{{ b.request_no }}</a></td>
+          <td class="col-wide" data-label="Alur & Barang">
+            <div><strong>{{ b.owner_store_name }}</strong> &rarr; {{ b.borrower_store_name }}</div>
+            <div class="cell-sub">{{ b.items_summary }}</div>
+          </td>
+          <td class="nowrap" data-label="Pinjam / Target">
+            <div style="font-size:12.5px;">{{ b.borrow_date | date_id }}</div>
+            <div class="cell-sub">JT: {{ b.target_return_date | date_id }}</div>
+          </td>
+          <td class="text-right num nowrap" data-label="Pinjam / Baik">
+            <strong>{{ b.total_borrowed }}</strong>
+            <div class="cell-sub text-success">Baik: {{ b.total_good }}</div>
+          </td>
+          <td class="text-right num nowrap" data-label="Sisa">
+            <strong>{{ b.total_unreturned }} sisa</strong>
+            {% if (b.total_damaged + b.total_lost) > 0 %}
+            <div class="cell-sub text-danger">Rusak/Hilang: {{ b.total_damaged + b.total_lost }}</div>
+            {% endif %}
+          </td>
+          <td class="nowrap" data-label="Status"><span class="badge {{ b.badge_class }}">{{ b.status_label }}</span></td>
+          <td class="nowrap" data-label="Aksi"><a href="{{ url_for('borrows.detail', borrow_id=b.id) }}" class="btn btn-outline btn-sm">Detail</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <h3>Belum Ada Peminjaman Barang</h3>
+      <p>Ajukan peminjaman barang antarperusahaan untuk melacak persetujuan, serah terima, dan pengembalian.</p>
+      <a href="{{ url_for('borrows.create') }}" class="btn btn-primary btn-sm">+ Ajukan Peminjaman</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Modal Referensi Barang Sederhana -->
+<div id="itemMasterModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:600px;">
+    <div class="modal-header">
+      <h3>Referensi Barang Perusahaan</h3>
+      <button type="button" class="alert-close" onclick="closeModal('itemMasterModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="post" action="{{ url_for('borrows.create_item') }}" style="margin-bottom:16px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if current_user.role == 'owner' %}
+        <div class="form-group">
+          <label class="form-label" for="ci_store">Perusahaan Pemilik *</label>
+          <select id="ci_store" name="store_id" class="form-control" required>
+            {% for s in stores %}
+            <option value="{{ s.id }}">{{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="ci_name">Nama Barang *</label>
+            <input id="ci_name" name="name" type="text" class="form-control" placeholder="Contoh: Kursi Lipat" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ci_unit">Satuan *</label>
+            <input id="ci_unit" name="unit" type="text" class="form-control" value="unit" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">+ Simpan Referensi Barang</button>
+      </form>
+      {% if company_items %}
+      <table class="data-table">
+        <thead><tr><th>Kode</th><th>Barang</th><th>Satuan</th><th>Pemilik</th></tr></thead>
+        <tbody>
+          {% for ci in company_items %}
+          <tr><td>{{ ci.item_code }}</td><td>{{ ci.name }}</td><td>{{ ci.unit }}</td><td>{{ ci.store_name }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="text-muted" style="margin:0;">Belum ada referensi barang tersimpan.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

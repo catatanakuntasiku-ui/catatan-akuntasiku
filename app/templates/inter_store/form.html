@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Catat Piutang Antar Toko{% endblock %}
+{% block topbar_title %}Catat Transaksi Antar Toko{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Catat Transaksi Antar Toko Sendiri</h2>
+    <p>Hanya pemindahan dana atau barang yang menimbulkan kewajiban pengembalian yang dicatat sebagai piutang internal.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('inter_store.index') }}" class="btn btn-outline">Kembali</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="post" action="{{ url_for('inter_store.create') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label class="form-label" for="internal_type">Jenis Transaksi Internal *</label>
+        <select id="internal_type" name="internal_type" class="form-control" required>
+          {% for k, lbl in internal_types.items() %}
+          <option value="{{ k }}" {% if form_data.get('internal_type') == k %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label" for="source_store_id">Toko Pemberi (Sisi Piutang Internal) *</label>
+          {% if current_user.role == 'manajemen' %}
+          <input type="text" class="form-control" value="{{ current_user.store_code }} - {{ current_user.store_name }}" disabled>
+          {% else %}
+          <select id="source_store_id" name="source_store_id" class="form-control" required>
+            <option value="">-- Pilih Toko Pemberi --</option>
+            {% for s in stores %}
+            <option value="{{ s.id }}" {% if (form_data.get('source_store_id')|string) == (s.id|string) %}selected{% endif %}>{{ s.store_code }} - {{ s.name }}</option>
+            {% endfor %}
+          </select>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="destination_store_id">Toko Penerima (Sisi Kewajiban Internal) *</label>
+          <select id="destination_store_id" name="destination_store_id" class="form-control" required>
+            <option value="">-- Pilih Toko Penerima --</option>
+            {% for s in stores %}
+            {% if current_user.role != 'manajemen' or s.id != current_user.store_id %}
+            <option value="{{ s.id }}" {% if (form_data.get('destination_store_id')|string) == (s.id|string) %}selected{% endif %}>{{ s.store_code }} - {{ s.name }}</option>
+            {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label class="form-label" for="amount">Nominal (Rp) *</label>
+          <input id="amount" name="amount" type="number" min="1" step="1" class="form-control" value="{{ form_data.get('amount') or '' }}" required placeholder="Contoh: 10000000">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="transaction_date">Tanggal Transaksi *</label>
+          <input id="transaction_date" name="transaction_date" type="date" class="form-control" value="{{ form_data.get('transaction_date') or today }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="due_date">Tanggal Jatuh Tempo *</label>
+          <input id="due_date" name="due_date" type="date" class="form-control" value="{{ form_data.get('due_date') or default_due }}" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="description">Keterangan / Tujuan Transaksi *</label>
+        <textarea id="description" name="description" class="form-control" rows="2" required placeholder="Contoh: Dana talangan pengadaan stok akhir bulan Toko 1 ke Toko 2">{{ form_data.get('description') or '' }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="notes">Catatan Tambahan</label>
+        <textarea id="notes" name="notes" class="form-control" rows="2">{{ form_data.get('notes') or '' }}</textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Simpan Transaksi Antar Toko</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

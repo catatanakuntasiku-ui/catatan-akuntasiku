@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Data Toko{% endblock %}
+{% block topbar_title %}Pengaturan &amp; Data Toko{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Data Perusahaan</h2>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-hero" onclick="openModal('createStoreModal')">+ Tambah Toko</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="white-space:nowrap;">Kode</th>
+          <th>Perusahaan</th>
+          <th>Alamat &amp; Telepon</th>
+          <th class="text-right">Debitur</th>
+          <th class="text-right" style="white-space:nowrap;">Total Piutang</th>
+          <th class="text-right" style="white-space:nowrap;">Sisa Piutang</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in stores %}
+        <tr>
+          <td style="white-space:nowrap;"><strong>{{ s.store_code }}</strong></td>
+          <td>
+            <div style="font-weight:700;white-space:nowrap;">{{ s.name }}</div>
+            <div class="text-muted" style="font-size:11.5px;">Dibuat: {{ s.created_at | date_id }}</div>
+          </td>
+          <td>
+            <div>{{ s.address or '-' }}</div>
+            <div class="text-muted" style="font-size:12px;">{{ s.phone or '-' }}</div>
+          </td>
+          <td class="text-right num">{{ s.debtor_count }}</td>
+          <td class="text-right money" style="white-space:nowrap;">{{ s.sum_total | rupiah }}</td>
+          <td class="text-right money" style="white-space:nowrap;"><strong>{{ s.remaining_balance | rupiah }}</strong></td>
+          <td style="white-space:nowrap;">
+            {% if s.is_active == 1 %}
+              <span class="badge badge-success">Aktif</span>
+            {% else %}
+              <span class="badge badge-neutral">Nonaktif</span>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap;">
+            <div style="display:flex;gap:6px;flex-wrap:nowrap;align-items:center;">
+              <button type="button" class="btn btn-outline btn-sm"
+                onclick="openEditStore({{ s.id }}, '{{ s.store_code }}', '{{ s.name|e }}', '{{ s.address|e }}', '{{ s.phone|e }}')">
+                Edit
+              </button>
+              <form method="post" action="{{ url_for('stores.toggle', store_id=s.id) }}" data-confirm="Ubah status aktif perusahaan '{{ s.name }}'?" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm {{ 'btn-danger' if s.is_active == 1 else 'btn-success' }}">
+                  {{ 'Nonaktifkan' if s.is_active == 1 else 'Aktifkan' }}
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Backup Database</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="{{ url_for('reports.export_workbook') }}" class="btn btn-success btn-sm">Export Rekap Bisnis (.xlsx)</a>
+      <a href="{{ url_for('stores.export_db_excel') }}" class="btn btn-outline btn-sm">Backup Tabel DB (.xlsx)</a>
+      <form method="post" action="{{ url_for('stores.backup_now') }}" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary btn-sm">+ Backup Sekarang</button>
+      </form>
+    </div>
+  </div>
+  <div class="table-responsive">
+    {% if backups %}
+    <table class="data-table">
+      <thead><tr><th>Nama File</th><th class="nowrap">Ukuran</th><th class="nowrap">Waktu</th><th>Aksi</th></tr></thead>
+      <tbody>
+        {% for bk in backups %}
+        <tr>
+          <td class="nowrap"><strong>{{ bk.filename }}</strong></td>
+          <td class="nowrap">{{ bk.size_kb }} KB</td>
+          <td class="nowrap">{{ bk.modified_at }}</td>
+          <td class="nowrap"><a href="{{ url_for('stores.download_backup', filename=bk.filename) }}" class="btn btn-outline btn-sm">Unduh</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><p>Belum ada file backup.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Create Store Modal -->
+<div id="createStoreModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Tambah Unit Toko Baru</h3>
+      <button type="button" class="alert-close" onclick="closeModal('createStoreModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('stores.create') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="cs_name">Nama Toko *</label>
+          <input id="cs_name" name="name" type="text" class="form-control" required placeholder="Contoh: Toko Cabang Utara">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cs_phone">Nomor Telepon</label>
+          <input id="cs_phone" name="phone" type="text" class="form-control" placeholder="021-xxxxxxx">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="cs_address">Alamat</label>
+          <textarea id="cs_address" name="address" class="form-control" rows="2" placeholder="Alamat lengkap toko"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('createStoreModal')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Toko</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Store Modal -->
+<div id="editStoreModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Ubah Toko <span id="editStoreCode"></span></h3>
+      <button type="button" class="alert-close" onclick="closeModal('editStoreModal')">&times;</button>
+    </div>
+    <form id="editStoreForm" method="post" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="es_name">Nama Toko *</label>
+          <input id="es_name" name="name" type="text" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="es_phone">Nomor Telepon</label>
+          <input id="es_phone" name="phone" type="text" class="form-control">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="es_address">Alamat</label>
+          <textarea id="es_address" name="address" class="form-control" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('editStoreModal')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditStore(id, code, name, address, phone) {
+  document.getElementById("editStoreCode").textContent = code;
+  document.getElementById("es_name").value = name;
+  document.getElementById("es_address").value = address;
+  document.getElementById("es_phone").value = phone;
+  document.getElementById("editStoreForm").action = "/stores/" + id + "/edit";
+  openModal("editStoreModal");
+}
+</script>
+{% endblock %}

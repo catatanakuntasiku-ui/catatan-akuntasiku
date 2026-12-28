@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Pengaturan Profil{% endblock %}
+{% block topbar_title %}Pengaturan Profil{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Pengaturan Profil &amp; Keamanan Akun</h2>
+    <p>Kelola informasi nama tampilan dan perbarui password akun Anda secara berkala.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Informasi Akun</h3>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('profile.update') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" class="form-control" value="{{ current_user.username }}" disabled>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role Akses</label>
+          <input type="text" class="form-control" value="{{ current_user.role | upper }}" disabled>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="full_name">Nama Lengkap *</label>
+          <input id="full_name" name="full_name" type="text" class="form-control" value="{{ current_user.full_name }}" required minlength="2">
+        </div>
+        <button type="submit" class="btn btn-primary">Simpan Profil</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Ubah Password</h3>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('profile.password') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label" for="current_password">Password Saat Ini *</label>
+          <input id="current_password" name="current_password" type="password" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new_password">Password Baru *</label>
+          <input id="new_password" name="new_password" type="password" class="form-control" required minlength="6" placeholder="Minimal 6 karakter">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirm_password">Konfirmasi Password Baru *</label>
+          <input id="confirm_password" name="confirm_password" type="password" class="form-control" required minlength="6">
+        </div>
+        <button type="submit" class="btn btn-secondary">Perbarui Password</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

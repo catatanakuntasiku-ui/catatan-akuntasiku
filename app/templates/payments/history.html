@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Pembayaran{% endblock %}
+{% block topbar_title %}Riwayat Pembayaran{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Riwayat Pembayaran Piutang</h2>
+    <p>Seluruh bukti pembayaran cicilan dan pelunasan beserta status validasi.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('payments.create') }}" class="btn btn-success">+ Catat Pembayaran</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('payments.history') }}" class="filter-bar">
+    <div class="form-group" style="flex:2 1 190px;">
+      <label class="form-label" for="search">Cari Pembayaran</label>
+      <input id="search" name="search" type="text" class="form-control" value="{{ search }}" placeholder="No. bayar, no. transaksi, debitur...">
+    </div>
+    {% if current_user.role == 'owner' %}
+    <div class="form-group">
+      <label class="form-label" for="store_id">Toko</label>
+      <select id="store_id" name="store_id" class="form-control">
+        <option value="">Semua Toko</option>
+        {% for s in stores %}
+        <option value="{{ s.id }}" {% if selected_store_id == s.id %}selected{% endif %}>{{ s.store_code }} - {{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="form-group">
+      <label class="form-label" for="method">Metode</label>
+      <select id="method" name="method" class="form-control">
+        <option value="">Semua Metode</option>
+        {% for k, lbl in payment_methods.items() %}
+        <option value="{{ k }}" {% if payment_method == k %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="date_from">Dari</label>
+      <input id="date_from" name="date_from" type="date" class="form-control" value="{{ date_from }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="date_to">Sampai</label>
+      <input id="date_to" name="date_to" type="date" class="form-control" value="{{ date_to }}">
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('payments.history') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  <div class="card-header" style="background:#f8fafc;">
+    <span>Menampilkan <strong>{{ payments | length }}</strong> pembayaran</span>
+    <span>Total Pembayaran Sah: <strong class="money text-success">{{ total_nominal | rupiah }}</strong></span>
+  </div>
+
+  <div class="table-responsive">
+    {% if payments %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="nowrap">No. Bayar</th>
+          {% if current_user.role == 'owner' %}<th>Perusahaan</th>{% endif %}
+          <th class="nowrap">Tanggal</th>
+          <th class="nowrap">No. Transaksi</th>
+          <th>Pihak Terkait</th>
+          <th>Metode</th>
+          <th class="text-right nowrap">Nominal</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td class="nowrap"><strong>{{ p.payment_no }}</strong></td>
+          {% if current_user.role == 'owner' %}<td class="nowrap"><span class="badge badge-neutral">{{ p.store_name }}</span></td>{% endif %}
+          <td class="nowrap">{{ p.payment_date | date_id }}</td>
+          <td class="nowrap"><a href="{{ url_for('receivables.detail', receivable_id=p.receivable_id) }}">{{ p.transaction_no }}</a></td>
+          <td><a href="{{ url_for('debtors.detail', debtor_id=p.debtor_id) }}">{{ p.debtor_name }}</a></td>
+          <td class="nowrap"><span class="badge badge-info">{{ p.method_label }}</span></td>
+          <td class="text-right money text-success nowrap"><strong>{{ p.amount | rupiah }}</strong></td>
+          <td class="nowrap">
+            {% if p.is_voided == 1 %}<span class="badge badge-danger">Koreksi/Void</span>{% else %}<span class="badge badge-success">Sah</span>{% endif %}
+          </td>
+          <td class="nowrap">
+            <a href="{{ url_for('payments.receipt', payment_id=p.id) }}" class="btn btn-outline btn-sm" target="_blank">Cetak Bukti</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><p>Belum ada riwayat pembayaran.</p></div>
+    {% endif %}
+  </div>
+  {% include "_pagination.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Notifikasi{% endblock %}
+{% block topbar_title %}Pusat Notifikasi &amp; Pengingat Otomatis{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Notifikasi</h2>
+  </div>
+  <div class="header-actions">
+    <form method="post" action="{{ url_for('notifications.generate') }}" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-outline">Periksa Jatuh Tempo</button>
+    </form>
+    <form method="post" action="{{ url_for('notifications.read_all') }}" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-primary">Tandai Semua Dibaca</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="get" action="{{ url_for('notifications.index') }}" class="filter-bar">
+      <select name="type" class="form-control">
+        <option value="">Semua Jenis</option>
+        <option value="due_reminder" {% if notif_type == 'due_reminder' %}selected{% endif %}>Pengingat Jatuh Tempo</option>
+        <option value="borrow_request" {% if notif_type == 'borrow_request' %}selected{% endif %}>Permintaan Peminjaman</option>
+        <option value="borrow_approved" {% if notif_type == 'borrow_approved' %}selected{% endif %}>Persetujuan Peminjaman</option>
+        <option value="item_return" {% if notif_type == 'item_return' %}selected{% endif %}>Pengembalian Barang</option>
+        <option value="borrow_overdue" {% if notif_type == 'borrow_overdue' %}selected{% endif %}>Keterlambatan Barang</option>
+        <option value="correction_request" {% if notif_type == 'correction_request' %}selected{% endif %}>Pengajuan Koreksi</option>
+        <option value="correction_decision" {% if notif_type == 'correction_decision' %}selected{% endif %}>Keputusan Koreksi</option>
+        <option value="payment" {% if notif_type == 'payment' %}selected{% endif %}>Pembayaran</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
+        <input type="checkbox" name="unread" value="1" {% if unread_only %}checked{% endif %}> Belum Dibaca
+      </label>
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+      <a href="{{ url_for('notifications.index') }}" class="btn btn-outline btn-sm">Reset</a>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    {% if items %}
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      {% for n in items %}
+      <div class="reminder-item" style="align-items:flex-start;{% if n.is_read == 0 %}background:#EFF6FF;border-left:4px solid var(--sky-500);padding-left:12px;border-radius:8px;{% endif %}">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-{{ n.severity }}">{{ n.reminder_stage or n.notif_type }}</span>
+            <strong>{{ n.title }}</strong>
+            {% if n.is_read == 0 %}<span class="badge badge-info">BARU</span>{% endif %}
+          </div>
+          <div style="margin-top:4px;font-size:13.5px;color:var(--text-secondary);">{{ n.message }}</div>
+          <div class="text-muted" style="margin-top:3px;font-size:11.5px;">{{ n.created_at | date_id }}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          {% if n.link_url %}
+          <form method="post" action="{{ url_for('notifications.mark_read', notif_id=n.id) }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ n.link_url }}">
+            <button type="submit" class="btn btn-outline btn-sm">Buka</button>
+          </form>
+          {% elif n.is_read == 0 %}
+          <form method="post" action="{{ url_for('notifications.mark_read', notif_id=n.id) }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline btn-sm">Tandai Dibaca</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <h3>Tidak Ada Notifikasi</h3>
+    </div>
+    {% endif %}
+  </div>
+  {% include "_pagination.html" %}
+</div>
+{% endblock %}

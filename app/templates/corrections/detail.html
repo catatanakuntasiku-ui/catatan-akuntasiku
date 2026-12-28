@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% set cr = data.req %}
+{% block title %}Detail Koreksi {{ cr.request_no }}{% endblock %}
+{% block topbar_title %}Tinjauan Pengajuan Koreksi{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{{ cr.request_no }} <span class="badge {{ cr.badge_class }}">{{ cr.status_label }}</span></h2>
+    <p>Target: <strong>{{ cr.ref_no }}</strong> • Cakupan: {{ 'Antarperusahaan (Wajib 2 Admin)' if cr.scope == 'inter_store' else 'Internal (Persetujuan Owner)' }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('corrections.index') }}" class="btn btn-outline">Kembali</a>
+    {% if cr.target_table == 'receivables' %}
+      <a href="{{ url_for('receivables.detail', receivable_id=cr.target_id) }}" class="btn btn-outline">Lihat Transaksi</a>
+    {% elif cr.target_table == 'inter_store_transactions' %}
+      <a href="{{ url_for('inter_store.detail', tx_id=cr.target_id) }}" class="btn btn-outline">Lihat Transaksi</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="info-grid">
+      <div class="info-item"><label>Perusahaan Terkait</label><div>{{ cr.primary_store_name }}{% if cr.secondary_store_name %} &harr; {{ cr.secondary_store_name }}{% endif %}</div></div>
+      <div class="info-item"><label>Jenis Pengajuan</label><div>{{ cr.request_type | upper }}</div></div>
+      <div class="info-item"><label>Pengaju</label><div>{{ cr.requested_by_name or '-' }} ({{ cr.created_at | date_id }})</div></div>
+      <div class="info-item"><label>Alasan Koreksi</label><div><strong>{{ cr.reason }}</strong></div></div>
+      {% if cr.applied_at %}
+      <div class="info-item"><label>Diterapkan Pada</label><div>{{ cr.applied_at | date_id }}</div></div>
+      {% endif %}
+      {% if cr.status == 'rejected' %}
+      <div class="info-item"><label>Ditolak Oleh</label><div>{{ cr.rejected_by_name or '-' }} ({{ cr.rejected_at | date_id }}) — {{ cr.rejected_reason }}</div></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Perbandingan Data Sebelum vs Sesudah</h3></div>
+  <div class="table-responsive">
+    {% if data.diff_rows %}
+    <table class="data-table">
+      <thead><tr><th>Field</th><th>Data Sebelum Perubahan</th><th>Data Sesudah Perubahan</th></tr></thead>
+      <tbody>
+        {% for d in data.diff_rows %}
+        <tr>
+          <td><strong>{{ d.field }}</strong></td>
+          <td class="text-danger">{{ d.before }}</td>
+          <td class="text-success"><strong>{{ d.after }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><p>Tidak ada perbedaan nilai field yang terdeteksi.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Riwayat Persetujuan</h3></div>
+  <div class="table-responsive">
+    {% if data.approvals %}
+    <table class="data-table">
+      <thead><tr><th>Pihak</th><th>Perusahaan</th><th>Pengguna</th><th>Keputusan</th><th>Catatan</th><th>Waktu</th></tr></thead>
+      <tbody>
+        {% for a in data.approvals %}
+        <tr>
+          <td>{{ 'OWNER' if a.approver_role == 'owner' else 'ADMIN PERUSAHAAN' }}</td>
+          <td>{{ a.store_name or 'Seluruh Grup' }}</td>
+          <td>{{ a.decided_by_name or '-' }}</td>
+          <td><span class="badge {{ 'badge-success' if a.decision == 'approved' else 'badge-danger' }}">{{ 'DISETUJUI' if a.decision == 'approved' else 'DITOLAK' }}</span></td>
+          <td>{{ a.notes or '-' }}</td>
+          <td>{{ a.decided_at | date_id }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><p>Belum ada keputusan persetujuan yang tercatat.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+{% if data.can_decide %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Berikan Keputusan Persetujuan</h3></div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('corrections.decide', correction_id=cr.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label" for="dec_notes">Catatan / Alasan Keputusan (wajib jika menolak)</label>
+        <textarea id="dec_notes" name="notes" class="form-control" rows="2" placeholder="Tulis catatan persetujuan atau alasan penolakan..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button type="submit" name="decision" value="approved" class="btn btn-success">Setujui Koreksi</button>
+        <button type="submit" name="decision" value="rejected" class="btn btn-danger">Tolak Koreksi</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

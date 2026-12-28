@@ -1,0 +1,569 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Transaksi' if mode == 'edit' else 'Catat Transaksi' }}{% endblock %}
+{% block topbar_title %}{{ 'Edit Transaksi' if mode == 'edit' else 'Catat Transaksi' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 id="formPageHeading">{{ 'Edit Transaksi ' ~ receivable.transaction_no if mode == 'edit' else ('Catat Piutang Pinjaman Uang' if rec_type == 'pinjaman_uang' else 'Catat Transaksi Kredit') }}</h2>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('receivables.detail', receivable_id=receivable.id) if mode == 'edit' else url_for('receivables.index') }}" class="btn btn-outline">Kembali</a>
+  </div>
+</div>
+
+{% if mode == 'create' %}
+<div class="tab-pills" id="typeSwitchPills" role="tablist" aria-label="Pilih Jenis Transaksi">
+  <button type="button" class="tab-pill {% if rec_type == 'penjualan_barang' %}active{% endif %}" data-switch-type="penjualan_barang" style="cursor:pointer;">
+    Barang Kredit (Penjualan / Pembelian)
+  </button>
+  <button type="button" class="tab-pill {% if rec_type == 'pinjaman_uang' %}active{% endif %}" data-switch-type="pinjaman_uang" style="cursor:pointer;">
+    Pinjaman Uang / Transaksi Non-Item
+  </button>
+</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" id="receivableForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="receivable_type" id="receivable_type" value="{{ rec_type }}">
+
+  <div class="grid-form-split">
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Informasi Transaksi</h3>
+          <span id="typeBadgeLabel" class="badge {{ 'badge-warning' if rec_type == 'pinjaman_uang' else 'badge-info' }}">
+            {{ 'Pinjaman Uang' if rec_type == 'pinjaman_uang' else 'Barang Kredit' }}
+          </span>
+        </div>
+        <div class="card-body">
+          {% if mode == 'create' %}
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="entry_type">Jenis Pencatatan *</label>
+              <select id="entry_type" name="entry_type" class="form-control" required>
+                <option value="piutang" {% if (entry_type or 'piutang') == 'piutang' %}selected{% endif %}>Piutang (Hak Menerima Pembayaran)</option>
+                <option value="hutang" {% if entry_type == 'hutang' %}selected{% endif %}>Hutang (Kewajiban Membayar)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="source_type">Sumber Transaksi *</label>
+              <select id="source_type" name="source_type" class="form-control" required>
+                {% for sk, slbl in source_types.items() %}
+                <option value="{{ sk }}" {% if (source_type or rec_type) == sk %}selected{% endif %}>{{ slbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          {% endif %}
+          {% if current_user.role == 'owner' and mode == 'create' %}
+          <div class="form-group">
+            <label class="form-label" for="store_id">Perusahaan Pemilik Transaksi *</label>
+            <select id="store_id" name="store_id" class="form-control" required>
+              {% for s in stores %}
+              <option value="{{ s.id }}" {% if (form_data.get('store_id')|string) == (s.id|string) %}selected{% endif %}>{{ s.store_code }} - {{ s.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% else %}
+          <div class="form-group">
+            <label class="form-label">Perusahaan Pemilik Transaksi</label>
+            <input type="text" class="form-control" value="{{ receivable.store_name if receivable else store_name }}" disabled>
+          </div>
+          {% endif %}
+
+          <div class="form-group">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <label class="form-label" for="debtor_search" style="margin:0;">Pihak Terkait *</label>
+              {% if mode == 'create' %}
+              <button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11.5px;" onclick="openModal('quickDebtorModal')">+ Tambah Baru</button>
+              {% endif %}
+            </div>
+            <input type="hidden" id="debtor_id" name="debtor_id" value="{{ form_data.get('debtor_id') or '' }}">
+            <input
+              id="debtor_search"
+              type="text"
+              class="form-control"
+              autocomplete="off"
+              required
+              placeholder="Ketik nama atau kode pihak terkait..."
+            >
+            <small class="form-help" id="debtorMatchHint" style="color:var(--danger);display:none;">Pilih salah satu hasil pencarian atau klik + Tambah Baru.</small>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="transaction_date">Tanggal Transaksi *</label>
+              <input id="transaction_date" name="transaction_date" type="date" class="form-control" value="{{ form_data.get('transaction_date') or today }}" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="due_date">Tanggal Jatuh Tempo *</label>
+              <input id="due_date" name="due_date" type="date" class="form-control" value="{{ form_data.get('due_date') or default_due }}" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="description" id="descLabel">{{ 'Tujuan / Keterangan Pinjaman *' if rec_type == 'pinjaman_uang' else 'Deskripsi Penjualan *' }}</label>
+            <textarea id="description" name="description" class="form-control" rows="2" required placeholder="{{ 'Contoh: Pinjaman modal kerja / keperluan kantor' if rec_type == 'pinjaman_uang' else 'Contoh: Penjualan barang grosir faktur kredit' }}">{{ form_data.get('description') or '' }}</textarea>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="attachment">Dokumen / Bukti Pendukung (PNG/JPG/PDF)</label>
+              <input id="attachment" name="attachment" type="file" class="form-control" accept=".png,.jpg,.jpeg,.pdf">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="notes">Catatan Tambahan</label>
+              <input id="notes" name="notes" type="text" class="form-control" value="{{ form_data.get('notes') or '' }}" placeholder="Opsional">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Line items card (ditampilkan untuk Penjualan Barang, disembunyikan untuk Pinjaman Uang) -->
+      <div class="card" id="itemsCard" style="{{ 'display:none;' if rec_type == 'pinjaman_uang' else '' }}">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Daftar Barang</h3>
+            <small class="text-muted">Isi daftar barang; subtotal otomatis dijumlahkan.</small>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="addItemRowBtn">+ Tambah Barang</button>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table" id="itemsTable">
+            <thead>
+              <tr>
+                <th>Nama Barang</th>
+                <th style="width:90px;">Kuantitas</th>
+                <th style="width:150px;">Harga Satuan (Rp)</th>
+                <th class="text-right" style="width:140px;">Subtotal</th>
+                <th style="width:55px;"></th>
+              </tr>
+            </thead>
+            <tbody id="itemsBody">
+              {% if items %}
+                {% for it in items %}
+                <tr class="item-row">
+                  <td><input type="text" name="item_name[]" class="form-control item-name" value="{{ it.item_name }}" placeholder="Nama barang"></td>
+                  <td><input type="number" name="quantity[]" class="form-control item-qty" min="1" value="{{ it.quantity }}"></td>
+                  <td><input type="text" data-money="true" name="unit_price[]" class="form-control item-price" value="{{ it.unit_price }}"></td>
+                  <td class="text-right money item-subtotal">Rp 0</td>
+                  <td><button type="button" class="btn btn-outline btn-sm remove-row-btn">&times;</button></td>
+                </tr>
+                {% endfor %}
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Nominal &amp; Perhitungan Otomatis</h3></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label" for="mainAmountInput" id="amountLabel">
+              {{ 'Jumlah Pinjaman Pokok (Rp) *' if rec_type == 'pinjaman_uang' else 'Subtotal Transaksi (Rp) *' }}
+            </label>
+            <input id="mainAmountInput" name="subtotal_amount" type="text" data-money="true" class="form-control"
+                   value="{{ form_data.get('subtotal_amount') or form_data.get('total_amount') or '' }}"
+                   required placeholder="{{ 'Contoh: 2.500.000' if rec_type == 'pinjaman_uang' else 'Contoh: 5.000.000' }}">
+            <input type="hidden" name="total_amount" id="hiddenTotalAmount" value="{{ form_data.get('total_amount') or form_data.get('subtotal_amount') or '' }}">
+            <small class="form-help" id="amountHelp">
+              {{ 'Pokok pinjaman murni tanpa bunga atau denda.' if rec_type == 'pinjaman_uang' else 'Isi manual atau otomatis dari Daftar Barang.' }}
+            </small>
+          </div>
+
+          <div class="form-group" id="discountGroup" style="{{ 'display:none;' if rec_type == 'pinjaman_uang' else '' }}">
+            <label class="form-label" for="discount_amount">Diskon (Rp)</label>
+            <input id="discount_amount" name="discount_amount" type="text" data-money="true" class="form-control" value="{{ form_data.get('discount_amount') if form_data.get('discount_amount') is not none else 0 }}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="down_payment">Pembayaran Awal / DP (Rp, Opsional)</label>
+            <input id="down_payment" name="down_payment" type="text" data-money="true" class="form-control" value="{{ form_data.get('down_payment') if form_data.get('down_payment') is not none else 0 }}">
+            <small class="form-help">Biarkan 0 jika tanpa pembayaran awal.</small>
+          </div>
+
+          {% if mode == 'create' %}
+          <div class="form-group" style="padding:12px;background:var(--sky-50);border:1px solid #bae6fd;border-radius:10px;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--navy-800);">
+              <input type="checkbox" id="pay_full_now" name="pay_full_now" value="1" {% if form_data.get('pay_full_now') %}checked{% endif %}>
+              <span>Bayar Sekaligus Sekarang (LUNAS)</span>
+            </label>
+            <div id="payFullMethodBox" style="margin-top:10px;display:none;">
+              <label class="form-label" for="payment_method">Metode Pelunasan</label>
+              <select id="payment_method" name="payment_method" class="form-control">
+                {% for k, lbl in payment_methods.items() %}
+                <option value="{{ k }}">{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          {% endif %}
+
+          <div style="background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:12px;padding:14px;margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span class="text-muted">Total Tagihan</span>
+              <strong id="previewTotal" class="money">Rp 0</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span class="text-muted">Pembayaran Awal</span>
+              <strong id="previewDp" class="money text-success">Rp 0</strong>
+            </div>
+            <hr style="border:none;border-top:1px solid var(--border-color);margin:8px 0;">
+            <div style="display:flex;justify-content:space-between;font-size:15px;">
+              <span style="font-weight:700;color:var(--navy-800);" id="previewRemainingLabel">{{ 'Sisa Hutang' if entry_type == 'hutang' else 'Sisa Piutang' }}</span>
+              <strong id="previewRemaining" class="money text-danger">Rp 0</strong>
+            </div>
+          </div>
+
+          <button type="submit" id="submitRecBtn" class="btn btn-primary" style="width:100%;padding:11px;">
+            {{ 'Simpan Perubahan' if mode == 'edit' else ('Simpan Transaksi Hutang' if entry_type == 'hutang' else 'Simpan Transaksi Piutang') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if mode == 'create' %}
+<div id="quickDebtorModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <h3>Tambah Pihak Terkait Baru</h3>
+      <button type="button" class="alert-close" onclick="closeModal('quickDebtorModal')">&times;</button>
+    </div>
+    <form id="quickDebtorForm" data-no-disable="true">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div id="quickDebtorError" class="alert alert-danger" style="display:none;margin-bottom:12px;"></div>
+        <div class="form-group">
+          <label class="form-label" for="qd_name">Nama / Instansi / Supplier *</label>
+          <input id="qd_name" name="name" type="text" class="form-control" required placeholder="Contoh: CV Maju Jaya">
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="qd_category">Kategori *</label>
+            <select id="qd_category" name="category" class="form-control" required>
+              <option value="perorangan">Perorangan</option>
+              <option value="kantor_instansi">Kantor / Instansi</option>
+              <option value="toko_rekanan">Toko / Rekanan / Supplier</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="qd_phone">No. Telepon *</label>
+            <input id="qd_phone" name="phone" type="text" class="form-control" required placeholder="08xxxxxxxxxx">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="qd_address">Alamat (Opsional)</label>
+          <input id="qd_address" name="address" type="text" class="form-control" placeholder="Alamat singkat">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('quickDebtorModal')">Batal</button>
+        <button type="submit" id="quickDebtorSaveBtn" class="btn btn-primary">Simpan &amp; Pilih</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const recTypeInput = document.getElementById("receivable_type");
+  const switchBtns = document.querySelectorAll("#typeSwitchPills [data-switch-type]");
+  const headingEl = document.getElementById("formPageHeading");
+  const typeBadgeEl = document.getElementById("typeBadgeLabel");
+  const descLabel = document.getElementById("descLabel");
+  const descInput = document.getElementById("description");
+  const itemsCard = document.getElementById("itemsCard");
+  const discountGroup = document.getElementById("discountGroup");
+  const amountLabel = document.getElementById("amountLabel");
+  const amountHelp = document.getElementById("amountHelp");
+
+  const itemsBody = document.getElementById("itemsBody");
+  const addBtn = document.getElementById("addItemRowBtn");
+  const mainAmountInput = document.getElementById("mainAmountInput");
+  const hiddenTotalInput = document.getElementById("hiddenTotalAmount");
+  const discInput = document.getElementById("discount_amount");
+  const dpInput = document.getElementById("down_payment");
+  const payFullCheck = document.getElementById("pay_full_now");
+  const payFullBox = document.getElementById("payFullMethodBox");
+
+  const previewTotal = document.getElementById("previewTotal");
+  const previewDp = document.getElementById("previewDp");
+  const previewRemaining = document.getElementById("previewRemaining");
+
+  // Custom searchable autocomplete untuk pihak terkait + filter perusahaan (Owner) + quick-create
+  const storeSelect = document.getElementById("store_id");
+  const debtorHidden = document.getElementById("debtor_id");
+  const debtorSearch = document.getElementById("debtor_search");
+  const debtorHint = document.getElementById("debtorMatchHint");
+  const recForm = document.getElementById("receivableForm");
+
+  const debtorPool = [
+    {% for d in debtors %}
+    {
+      id: {{ d.id }},
+      store: {{ d.store_id | string | tojson }},
+      label: {{ (d.name ~ ' — ' ~ d.debtor_code) | tojson }},
+      sub: {{ (d.category_label ~ ((' • ' ~ d.store_name) if current_user.role == 'owner' else '')) | tojson }},
+      keywords: {{ (d.name ~ ' ' ~ d.debtor_code ~ ' ' ~ d.phone ~ ' ' ~ d.store_name) | tojson }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  const debtorAC = window.initAutocomplete({
+    input: debtorSearch,
+    hidden: debtorHidden,
+    emptyText: "Tidak ditemukan. Klik + Tambah Baru.",
+    getItems: function () {
+      const sid = storeSelect ? storeSelect.value : "";
+      return debtorPool.filter(function (d) { return !sid || d.store === sid; });
+    },
+    onSelect: function (item) {
+      if (item && debtorHint) debtorHint.style.display = "none";
+    },
+  });
+
+  if (debtorHidden && debtorHidden.value && debtorAC) {
+    const pre = debtorPool.find(function (d) { return String(d.id) === String(debtorHidden.value); });
+    if (pre) debtorAC.pick(pre);
+  }
+
+  if (storeSelect) {
+    storeSelect.addEventListener("change", function () {
+      if (debtorSearch && debtorHidden && debtorHidden.value) {
+        const cur = debtorPool.find(function (d) { return String(d.id) === String(debtorHidden.value); });
+        if (cur && storeSelect.value && cur.store !== storeSelect.value) {
+          debtorSearch.value = "";
+          debtorHidden.value = "";
+        }
+      }
+    });
+  }
+
+  if (recForm && debtorHidden && debtorSearch) {
+    recForm.addEventListener("submit", function (e) {
+      if (!debtorHidden.value) {
+        e.preventDefault();
+        if (debtorHint) debtorHint.style.display = "block";
+        debtorSearch.focus();
+      }
+    });
+  }
+
+  // Modal Tambah Cepat Pihak Terkait
+  const qdForm = document.getElementById("quickDebtorForm");
+  if (qdForm) {
+    qdForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const errBox = document.getElementById("quickDebtorError");
+      const saveBtn = document.getElementById("quickDebtorSaveBtn");
+      errBox.style.display = "none";
+      saveBtn.disabled = true;
+      const fd = new FormData(qdForm);
+      if (storeSelect && storeSelect.value) fd.set("store_id", storeSelect.value);
+      try {
+        const res = await fetch("{{ url_for('debtors.quick_create') }}", {
+          method: "POST",
+          body: fd,
+          headers: { "X-Requested-With": "XMLHttpRequest" }
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          errBox.textContent = json.error || "Gagal menyimpan data.";
+          errBox.style.display = "flex";
+        } else {
+          const d = json.debtor;
+          const item = {
+            id: d.id,
+            store: String(d.store_id),
+            label: d.name + " — " + d.debtor_code,
+            sub: d.category_label + ({% if current_user.role == 'owner' %}" • " + d.store_name{% else %}""{% endif %}),
+            keywords: d.name + " " + d.debtor_code + " " + d.phone
+          };
+          debtorPool.unshift(item);
+          if (debtorAC) debtorAC.pick(item);
+          qdForm.reset();
+          window.closeModal("quickDebtorModal");
+        }
+      } catch (err) {
+        errBox.textContent = "Terjadi kesalahan jaringan.";
+        errBox.style.display = "flex";
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+  }
+
+  function applyTypeMode(newType) {
+    if (!recTypeInput) return;
+    recTypeInput.value = newType;
+    const isLoan = newType === "pinjaman_uang";
+
+    switchBtns.forEach(function (b) {
+      b.classList.toggle("active", b.dataset.switchType === newType);
+    });
+
+    if (headingEl && headingEl.textContent.indexOf("Edit") === -1) {
+      headingEl.textContent = isLoan ? "Catat Piutang Pinjaman Uang" : "Catat Penjualan Barang Tempo";
+    }
+    if (typeBadgeEl) {
+      typeBadgeEl.textContent = isLoan ? "Pinjaman Uang" : "Penjualan Barang";
+      typeBadgeEl.className = "badge " + (isLoan ? "badge-warning" : "badge-info");
+    }
+    if (descLabel) descLabel.textContent = isLoan ? "Tujuan / Keterangan Pinjaman *" : "Deskripsi Penjualan *";
+    if (descInput) {
+      descInput.placeholder = isLoan
+        ? "Contoh: Pinjaman modal kerja / keperluan kantor"
+        : "Contoh: Penjualan barang grosir faktur kredit";
+    }
+    if (itemsCard) itemsCard.style.display = isLoan ? "none" : "";
+    if (discountGroup) discountGroup.style.display = isLoan ? "none" : "";
+    if (amountLabel) amountLabel.textContent = isLoan ? "Jumlah Pinjaman Pokok (Rp) *" : "Subtotal Transaksi (Rp) *";
+    if (amountHelp) {
+      amountHelp.textContent = isLoan
+        ? "Pokok pinjaman murni tanpa bunga atau denda."
+        : "Isi manual atau otomatis dari Daftar Barang.";
+    }
+    if (mainAmountInput) {
+      mainAmountInput.placeholder = isLoan ? "Contoh: 2500000" : "Contoh: 5000000";
+      if (isLoan) mainAmountInput.readOnly = false;
+    }
+    if (isLoan && discInput) {
+      discInput.value = "0";
+    }
+    if (sourceTypeSelect) {
+      if (isLoan && (sourceTypeSelect.value === "penjualan_barang" || sourceTypeSelect.value === "pembelian_barang")) {
+        sourceTypeSelect.value = "pinjaman_uang";
+      } else if (!isLoan && sourceTypeSelect.value === "pinjaman_uang") {
+        sourceTypeSelect.value = (entryTypeSelect && entryTypeSelect.value === "hutang") ? "pembelian_barang" : "penjualan_barang";
+      }
+    }
+    updateSummary();
+  }
+
+  function updateSummary() {
+    const recType = recTypeInput ? recTypeInput.value : "penjualan_barang";
+    let total = 0;
+
+    if (recType === "penjualan_barang") {
+      const rows = itemsBody ? itemsBody.querySelectorAll(".item-row") : [];
+      let hasItems = false;
+      let itemsSum = 0;
+      rows.forEach(function (row) {
+        const name = (row.querySelector(".item-name").value || "").trim();
+        const qty = parseInt(row.querySelector(".item-qty").value || "0", 10) || 0;
+        const price = window.parseMoneyInt(row.querySelector(".item-price").value);
+        const sub = qty * price;
+        row.querySelector(".item-subtotal").textContent = window.formatRupiah(sub);
+        if (name !== "" || qty > 0 || price > 0) {
+          hasItems = true;
+          itemsSum += sub;
+        }
+      });
+      if (hasItems && mainAmountInput) {
+        mainAmountInput.value = String(itemsSum).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        mainAmountInput.readOnly = true;
+      } else if (mainAmountInput) {
+        mainAmountInput.readOnly = false;
+      }
+      const subVal = window.parseMoneyInt(mainAmountInput ? mainAmountInput.value : "0");
+      const discVal = window.parseMoneyInt(discInput ? discInput.value : "0");
+      total = Math.max(0, subVal - discVal);
+    } else {
+      if (mainAmountInput) mainAmountInput.readOnly = false;
+      total = window.parseMoneyInt(mainAmountInput ? mainAmountInput.value : "0");
+    }
+
+    if (hiddenTotalInput) hiddenTotalInput.value = total;
+    const dp = window.parseMoneyInt(dpInput ? dpInput.value : "0");
+    const payFull = payFullCheck && payFullCheck.checked;
+    const remaining = payFull ? 0 : Math.max(0, total - dp);
+    if (previewTotal) previewTotal.textContent = window.formatRupiah(total);
+    if (previewDp) previewDp.textContent = window.formatRupiah(dp);
+    if (previewRemaining) previewRemaining.textContent = window.formatRupiah(remaining);
+  }
+
+  function bindRow(row) {
+    row.querySelectorAll("input").forEach(function (inp) { inp.addEventListener("input", updateSummary); });
+    const rm = row.querySelector(".remove-row-btn");
+    if (rm) rm.addEventListener("click", function () { row.remove(); updateSummary(); });
+  }
+
+  switchBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      applyTypeMode(btn.dataset.switchType);
+    });
+  });
+
+  if (addBtn && itemsBody) {
+    addBtn.addEventListener("click", function () {
+      const tr = document.createElement("tr");
+      tr.className = "item-row";
+      tr.innerHTML =
+        '<td><input type="text" name="item_name[]" class="form-control item-name" placeholder="Nama barang"></td>' +
+        '<td><input type="number" name="quantity[]" class="form-control item-qty" min="1" value="1"></td>' +
+        '<td><input type="text" data-money="true" name="unit_price[]" class="form-control item-price" value="0"></td>' +
+        '<td class="text-right money item-subtotal">Rp 0</td>' +
+        '<td><button type="button" class="btn btn-outline btn-sm remove-row-btn">&times;</button></td>';
+      itemsBody.appendChild(tr);
+      window.bindMoneyInput(tr.querySelector(".item-price"));
+      bindRow(tr);
+      updateSummary();
+    });
+  }
+  if (itemsBody) itemsBody.querySelectorAll(".item-row").forEach(bindRow);
+  [mainAmountInput, discInput, dpInput].forEach(function (el) { if (el) el.addEventListener("input", updateSummary); });
+  if (payFullCheck) {
+    payFullCheck.addEventListener("change", function () {
+      if (payFullBox) payFullBox.style.display = payFullCheck.checked ? "block" : "none";
+      updateSummary();
+    });
+    if (payFullBox && payFullCheck.checked) payFullBox.style.display = "block";
+  }
+  const entryTypeSelect = document.getElementById("entry_type");
+  const sourceTypeSelect = document.getElementById("source_type");
+  const remLabelEl = document.getElementById("previewRemainingLabel");
+  const submitRecBtn = document.getElementById("submitRecBtn");
+
+  function syncEntryTypeUI() {
+    if (!entryTypeSelect) return;
+    const isHutang = entryTypeSelect.value === "hutang";
+    if (remLabelEl) remLabelEl.textContent = isHutang ? "Sisa Hutang" : "Sisa Piutang";
+    if (submitRecBtn && submitRecBtn.textContent.indexOf("Perubahan") === -1) {
+      submitRecBtn.textContent = isHutang ? "Simpan Transaksi Hutang" : "Simpan Transaksi Piutang";
+    }
+    if (headingEl && headingEl.textContent.indexOf("Edit") === -1) {
+      headingEl.textContent = isHutang ? "Catat Hutang" : "Catat Piutang";
+    }
+    if (sourceTypeSelect) {
+      if (isHutang && sourceTypeSelect.value === "penjualan_barang") {
+        sourceTypeSelect.value = "pembelian_barang";
+      } else if (!isHutang && sourceTypeSelect.value === "pembelian_barang") {
+        sourceTypeSelect.value = "penjualan_barang";
+      }
+    }
+  }
+  if (entryTypeSelect) {
+    entryTypeSelect.addEventListener("change", syncEntryTypeUI);
+    syncEntryTypeUI();
+  }
+  if (sourceTypeSelect) {
+    sourceTypeSelect.addEventListener("change", function () {
+      const val = sourceTypeSelect.value;
+      const mapped = (val === "penjualan_barang" || val === "pembelian_barang") ? "penjualan_barang" : "pinjaman_uang";
+      applyTypeMode(mapped);
+    });
+  }
+
+  applyTypeMode(recTypeInput ? recTypeInput.value : "penjualan_barang");
+})();
+</script>
+{% endblock %}

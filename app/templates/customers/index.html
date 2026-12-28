@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Data Pelanggan{% endblock %}
+{% block topbar_title %}Data Pelanggan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Daftar Pelanggan</h2>
+    <p>Kelola profil pelanggan dan pantau akumulasi piutang masing-masing pelanggan.</p>
+  </div>
+  <div class="header-actions">
+    {% if current_user.role == 'admin' %}
+    <button type="button" class="btn btn-primary" onclick="openModal('addCustomerModal')">+ Tambah Pelanggan</button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('customers.index') }}" class="filter-bar">
+    <div class="form-group" style="flex:2 1 240px;">
+      <label class="form-label" for="search">Cari Pelanggan</label>
+      <input id="search" name="search" type="text" class="form-control" value="{{ search }}" placeholder="Kode, nama, nomor telepon, atau alamat...">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="debt_filter">Status Saldo</label>
+      <select id="debt_filter" name="debt_filter" class="form-control">
+        <option value="">Semua Pelanggan</option>
+        <option value="has_debt" {% if debt_filter == 'has_debt' %}selected{% endif %}>Memiliki Sisa Piutang</option>
+        <option value="settled" {% if debt_filter == 'settled' %}selected{% endif %}>Tidak Ada Sisa Piutang</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('customers.index') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    {% if customers %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Kode</th>
+          <th>Nama Pelanggan</th>
+          <th>No. Telepon</th>
+          <th>Tgl Terdaftar</th>
+          <th class="text-right">Jml Transaksi</th>
+          <th class="text-right">Total Piutang</th>
+          <th class="text-right">Sisa Piutang</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in customers %}
+        <tr>
+          <td><a href="{{ url_for('customers.detail', customer_id=c.id) }}" style="font-weight:700;">{{ c.customer_code }}</a></td>
+          <td>
+            <div style="font-weight:600;">{{ c.name }}</div>
+            {% if c.address %}<div class="text-muted" style="font-size:12px;">{{ c.address }}</div>{% endif %}
+          </td>
+          <td>{{ c.phone }}</td>
+          <td>{{ c.registered_date | date_id }}</td>
+          <td class="text-right num">{{ c.tx_count }}</td>
+          <td class="text-right money">{{ c.sum_total | rupiah }}</td>
+          <td class="text-right money">
+            <strong class="{{ 'text-danger' if c.remaining_balance > 0 else 'text-success' }}">
+              {{ c.remaining_balance | rupiah }}
+            </strong>
+          </td>
+          <td>
+            {% if c.is_active == 1 %}
+              <span class="badge badge-success">Aktif</span>
+            {% else %}
+              <span class="badge badge-neutral">Nonaktif</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <a href="{{ url_for('customers.detail', customer_id=c.id) }}" class="btn btn-outline btn-sm">Detail</a>
+              {% if current_user.role == 'admin' and c.is_active == 1 %}
+              <a href="{{ url_for('receivables.create', customer_id=c.id) }}" class="btn btn-secondary btn-sm">+ Piutang</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <h3>Belum Ada Data Pelanggan</h3>
+      <p>Tambahkan data pelanggan terlebih dahulu sebelum mencatat transaksi piutang.</p>
+      {% if current_user.role == 'admin' %}
+      <button type="button" class="btn btn-primary btn-sm" onclick="openModal('addCustomerModal')">+ Tambah Pelanggan Pertama</button>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if current_user.role == 'admin' %}
+<div id="addCustomerModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Tambah Pelanggan Baru</h3>
+      <button type="button" class="alert-close" onclick="closeModal('addCustomerModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('customers.index') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="add_name">Nama Pelanggan *</label>
+          <input id="add_name" name="name" type="text" class="form-control" required placeholder="Contoh: Toko Sinar Baru / Budi Santoso">
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="add_phone">Nomor Telepon *</label>
+            <input id="add_phone" name="phone" type="text" class="form-control" required placeholder="08xxxxxxxxxx">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="add_reg_date">Tanggal Terdaftar *</label>
+            <input id="add_reg_date" name="registered_date" type="date" class="form-control" value="{{ today }}" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add_address">Alamat</label>
+          <textarea id="add_address" name="address" class="form-control" rows="2" placeholder="Alamat lengkap pelanggan"></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="add_notes">Keterangan</label>
+          <textarea id="add_notes" name="notes" class="form-control" rows="2" placeholder="Catatan tambahan (opsional)"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('addCustomerModal')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Pelanggan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

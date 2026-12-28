@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}Detail Pelanggan — {{ data.customer.name }}{% endblock %}
+{% block topbar_title %}Detail Pelanggan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{{ data.customer.name }} <span class="badge badge-info">{{ data.customer.customer_code }}</span></h2>
+    <p>Terdaftar sejak {{ data.customer.registered_date | date_id }} • Status:
+      {% if data.customer.is_active == 1 %}
+        <span class="badge badge-success">Aktif</span>
+      {% else %}
+        <span class="badge badge-neutral">Nonaktif</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('customers.index') }}" class="btn btn-outline">Kembali</a>
+    {% if current_user.role == 'admin' %}
+      <button type="button" class="btn btn-outline" onclick="openModal('editCustomerModal')">Edit Pelanggan</button>
+      <form method="post" action="{{ url_for('customers.toggle', customer_id=data.customer.id) }}" data-confirm="Ubah status aktif pelanggan ini?" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn {{ 'btn-danger' if data.customer.is_active == 1 else 'btn-success' }}">
+          {{ 'Nonaktifkan' if data.customer.is_active == 1 else 'Aktifkan' }}
+        </button>
+      </form>
+      {% if data.customer.is_active == 1 %}
+      <a href="{{ url_for('receivables.create', customer_id=data.customer.id) }}" class="btn btn-primary">+ Transaksi Piutang</a>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Summary KPIs -->
+<div class="kpi-grid" id="customerStatCards">
+  <div class="kpi-card clickable" data-cust-focus="all" tabindex="0" role="button">
+    <div class="kpi-label">Total Piutang</div>
+    <div class="kpi-value money">{{ data.summary.total_amount | rupiah }}</div>
+    <div class="kpi-footer-row">
+      <span class="kpi-sub" style="margin:0;">{{ data.summary.total_transactions }} transaksi aktif</span>
+      <span class="kpi-pill-hint">Lihat &darr;</span>
+    </div>
+  </div>
+  <div class="kpi-card clickable accent-success" data-cust-focus="payments" tabindex="0" role="button">
+    <div class="kpi-label">Total Sudah Dibayar</div>
+    <div class="kpi-value money text-success">{{ data.summary.total_received | rupiah }}</div>
+    <div class="kpi-footer-row">
+      <span class="kpi-sub" style="margin:0;">Uang muka &amp; cicilan</span>
+      <span class="kpi-pill-hint">Riwayat &darr;</span>
+    </div>
+  </div>
+  <div class="kpi-card clickable accent-sky" data-cust-focus="unpaid" tabindex="0" role="button">
+    <div class="kpi-label">Sisa Piutang Saat Ini</div>
+    <div class="kpi-value money">{{ data.summary.remaining_balance | rupiah }}</div>
+    <div class="kpi-footer-row">
+      <span class="kpi-sub" style="margin:0;">{{ data.summary.unpaid_count }} belum lunas</span>
+      <span class="kpi-pill-hint">Filter &darr;</span>
+    </div>
+  </div>
+  <div class="kpi-card clickable accent-danger" data-cust-focus="overdue" tabindex="0" role="button">
+    <div class="kpi-label">Transaksi Jatuh Tempo</div>
+    <div class="kpi-value num text-danger">{{ data.summary.overdue_count }}</div>
+    <div class="kpi-footer-row">
+      <span class="kpi-sub" style="margin:0;">Perlu segera ditagih</span>
+      <span class="kpi-pill-hint">Filter &darr;</span>
+    </div>
+  </div>
+</div>
+
+<!-- Customer Profile Info -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Informasi Kontak &amp; Profil</h3>
+  </div>
+  <div class="card-body">
+    <div class="info-grid">
+      <div class="info-item">
+        <label>Kode Pelanggan</label>
+        <div>{{ data.customer.customer_code }}</div>
+      </div>
+      <div class="info-item">
+        <label>Nomor Telepon</label>
+        <div>{{ data.customer.phone }}</div>
+      </div>
+      <div class="info-item">
+        <label>Alamat</label>
+        <div>{{ data.customer.address or '-' }}</div>
+      </div>
+      <div class="info-item">
+        <label>Keterangan</label>
+        <div>{{ data.customer.notes or '-' }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Customer Receivables -->
+<div class="card" id="custReceivablesCard">
+  <div class="card-header">
+    <h3 class="card-title">Daftar Transaksi Piutang Pelanggan</h3>
+  </div>
+  <div class="table-responsive">
+    {% if data.receivables %}
+    <table class="data-table" id="custReceivablesTable">
+      <thead>
+        <tr>
+          <th>No. Transaksi</th>
+          <th>Tgl Transaksi</th>
+          <th>Jatuh Tempo</th>
+          <th>Deskripsi</th>
+          <th class="text-right">Total</th>
+          <th class="text-right">Dibayar</th>
+          <th class="text-right">Sisa</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in data.receivables %}
+        <tr data-status-code="{{ r.status_code }}" data-has-remaining="{{ '1' if r.remaining_balance > 0 and not r.is_cancelled else '0' }}">
+          <td class="nowrap"><a href="{{ url_for('receivables.detail', receivable_id=r.id) }}" style="font-weight:700;">{{ r.transaction_no }}</a></td>
+          <td>{{ r.transaction_date | date_id }}</td>
+          <td>{{ r.due_date | date_id }}</td>
+          <td>{{ r.description }}</td>
+          <td class="text-right money">{{ r.total_amount | rupiah }}</td>
+          <td class="text-right money text-success">{{ r.total_received | rupiah }}</td>
+          <td class="text-right money"><strong>{{ r.remaining_balance | rupiah }}</strong></td>
+          <td><span class="badge {{ r.badge_class }}">{{ r.status }}</span></td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <a href="{{ url_for('receivables.detail', receivable_id=r.id) }}" class="btn btn-outline btn-sm">Detail</a>
+              {% if current_user.role == 'admin' and r.remaining_balance > 0 and not r.is_cancelled %}
+              <a href="{{ url_for('payments.create', receivable_id=r.id) }}" class="btn btn-success btn-sm">Bayar</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <p>Pelanggan ini belum memiliki transaksi piutang.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Customer Payment History -->
+<div class="card" id="custPaymentsCard">
+  <div class="card-header">
+    <h3 class="card-title">Riwayat Pembayaran Pelanggan</h3>
+  </div>
+  <div class="table-responsive">
+    {% if data.payments %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Bukti</th>
+          <th>Tgl Bayar</th>
+          <th>No. Transaksi</th>
+          <th>Metode</th>
+          <th class="text-right">Nominal</th>
+          <th>Catatan</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in data.payments %}
+        <tr>
+          <td><strong>{{ p.receipt_no }}</strong></td>
+          <td>{{ p.payment_date | date_id }}</td>
+          <td class="nowrap">{{ p.transaction_no }}</td>
+          <td><span class="badge badge-info">{{ p.method_name }}</span></td>
+          <td class="text-right money text-success"><strong>{{ p.amount | rupiah }}</strong></td>
+          <td>{{ p.notes or '-' }}</td>
+          <td><a href="{{ url_for('payments.receipt', payment_id=p.id) }}" class="btn btn-outline btn-sm">Cetak Bukti</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <p>Belum ada riwayat pembayaran cicilan untuk pelanggan ini.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if current_user.role == 'admin' %}
+<div id="editCustomerModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Edit Data Pelanggan</h3>
+      <button type="button" class="alert-close" onclick="closeModal('editCustomerModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('customers.edit', customer_id=data.customer.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="edit_name">Nama Pelanggan *</label>
+          <input id="edit_name" name="name" type="text" class="form-control" value="{{ data.customer.name }}" required>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="edit_phone">Nomor Telepon *</label>
+            <input id="edit_phone" name="phone" type="text" class="form-control" value="{{ data.customer.phone }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit_reg_date">Tanggal Terdaftar *</label>
+            <input id="edit_reg_date" name="registered_date" type="date" class="form-control" value="{{ data.customer.registered_date }}" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit_address">Alamat</label>
+          <textarea id="edit_address" name="address" class="form-control" rows="2">{{ data.customer.address }}</textarea>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="edit_notes">Keterangan</label>
+          <textarea id="edit_notes" name="notes" class="form-control" rows="2">{{ data.customer.notes }}</textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('editCustomerModal')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const cards = document.querySelectorAll("#customerStatCards .kpi-card[data-cust-focus]");
+  const rows = document.querySelectorAll("#custReceivablesTable tbody tr");
+  const recCard = document.getElementById("custReceivablesCard");
+  const payCard = document.getElementById("custPaymentsCard");
+  let active = null;
+
+  function applyFocus(mode) {
+    if (active === mode) {
+      active = null;
+      cards.forEach(function (c) { c.classList.remove("is-active"); });
+      rows.forEach(function (r) { r.style.display = ""; r.classList.remove("row-focus"); });
+      if (recCard) recCard.classList.remove("section-flash");
+      if (payCard) payCard.classList.remove("section-flash");
+      return;
+    }
+    active = mode;
+    cards.forEach(function (c) { c.classList.toggle("is-active", c.dataset.custFocus === mode); });
+    if (recCard) recCard.classList.remove("section-flash");
+    if (payCard) payCard.classList.remove("section-flash");
+
+    if (mode === "payments") {
+      rows.forEach(function (r) { r.style.display = ""; r.classList.remove("row-focus"); });
+      if (payCard) {
+        payCard.classList.add("section-flash");
+        payCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      return;
+    }
+
+    rows.forEach(function (r) {
+      let show = true;
+      if (mode === "unpaid") show = r.dataset.hasRemaining === "1";
+      if (mode === "overdue") show = r.dataset.statusCode === "overdue";
+      r.style.display = show ? "" : "none";
+      r.classList.toggle("row-focus", show && mode !== "all");
+    });
+
+    if (recCard) {
+      recCard.classList.add("section-flash");
+      recCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  cards.forEach(function (card) {
+    card.addEventListener("click", function () { applyFocus(card.dataset.custFocus); });
+    card.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        applyFocus(card.dataset.custFocus);
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

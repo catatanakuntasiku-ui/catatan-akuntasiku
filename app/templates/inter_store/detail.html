@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% set t = data.tx %}
+{% block title %}Detail Antarperusahaan {{ t.transaction_no }}{% endblock %}
+{% block topbar_title %}Detail Transaksi Antarperusahaan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{{ t.transaction_no }} <span class="badge {{ t.badge_class }}">{{ t.status }}</span></h2>
+    <p>{{ t.source_store_name }} (Piutang Internal) &rarr; {{ t.destination_store_name }} (Kewajiban Internal) • {{ t.my_side_label }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('inter_store.index') }}" class="btn btn-outline">Kembali</a>
+    {% if t.is_cancelled == 0 %}
+    <button type="button" class="btn btn-warning" onclick="openModal('interCorrModal')">Ajukan Koreksi</button>
+    {% endif %}
+    {% if t.remaining_balance > 0 and t.is_cancelled == 0 %}
+    <button type="button" class="btn btn-success" onclick="openModal('settleModal')">+ Catat Penyelesaian</button>
+    {% endif %}
+  </div>
+</div>
+
+{% if t.is_cancelled == 1 %}
+<div class="alert alert-danger">
+  <strong>Transaksi Dibatalkan</strong> pada {{ t.cancelled_at | date_id }} oleh {{ t.cancelled_by_name or '-' }}. Alasan: {{ t.cancelled_reason }}.
+</div>
+{% endif %}
+
+<div class="kpi-grid-3">
+  <div class="kpi-card">
+    <div class="kpi-label">Nominal Transaksi Internal</div>
+    <div class="kpi-value money">{{ t.amount | rupiah }}</div>
+    <div class="kpi-sub">{{ t.internal_type_label }}</div>
+  </div>
+  <div class="kpi-card accent-success">
+    <div class="kpi-label">Total Diselesaikan</div>
+    <div class="kpi-value money text-success">{{ t.total_settled | rupiah }}</div>
+    <div class="kpi-sub">{{ data.settlements | length }} kali penyelesaian</div>
+  </div>
+  <div class="kpi-card {{ 'accent-success' if t.remaining_balance == 0 else 'accent-danger' }}">
+    <div class="kpi-label">Sisa Kewajiban / Piutang</div>
+    <div class="kpi-value money {{ 'text-success' if t.remaining_balance == 0 else 'text-danger' }}">{{ t.remaining_balance | rupiah }}</div>
+    <div class="kpi-sub">Jatuh tempo: {{ t.due_date | date_id }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+      <strong>Progres Penyelesaian Kedua Sisi ({{ t.progress_pct }}%)</strong>
+      <span class="money text-muted">{{ t.total_settled | rupiah }} / {{ t.amount | rupiah }}</span>
+    </div>
+    <div class="progress-track" style="margin-bottom:16px;">
+      <div class="progress-fill" style="width:{{ t.progress_pct }}%;"></div>
+    </div>
+    <div class="info-grid">
+      <div class="info-item"><label>Perusahaan Pemberi (Piutang)</label><div>{{ t.source_store_code }} — {{ t.source_store_name }}</div></div>
+      <div class="info-item"><label>Perusahaan Penerima (Kewajiban)</label><div>{{ t.destination_store_code }} — {{ t.destination_store_name }}</div></div>
+      <div class="info-item"><label>Keterangan</label><div>{{ t.description }}</div></div>
+      <div class="info-item"><label>Dicatat Oleh</label><div>{{ t.created_by_name or '-' }} ({{ t.transaction_date | date_id }})</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Riwayat Penyelesaian Antarperusahaan (Sinkron Dua Sisi)</h3></div>
+  <div class="table-responsive">
+    {% if data.settlements %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Penyelesaian</th>
+          <th>Tanggal</th>
+          <th>Metode</th>
+          <th class="text-right">Nominal</th>
+          <th>Catatan</th>
+          <th>Bukti</th>
+          <th>Petugas</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in data.settlements %}
+        <tr>
+          <td class="nowrap"><strong>{{ s.settlement_no }}</strong></td>
+          <td>{{ s.settlement_date | date_id }}</td>
+          <td><span class="badge badge-info">{{ s.method_label }}</span></td>
+          <td class="text-right money text-success"><strong>{{ s.amount | rupiah }}</strong></td>
+          <td>{{ s.notes or '-' }}</td>
+          <td>
+            {% if s.attachment_path %}
+            <a href="{{ url_for('payments.download_attachment', subpath=s.attachment_path) }}" class="btn btn-outline btn-sm" target="_blank">Lihat Bukti</a>
+            {% else %}-{% endif %}
+          </td>
+          <td>{{ s.admin_name or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><p>Belum ada pembayaran atau penyelesaian untuk transaksi internal ini.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+{% if data.corrections %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Riwayat Koreksi Antarperusahaan</h3></div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead><tr><th>No. Koreksi</th><th>Jenis</th><th>Alasan</th><th>Pengaju</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>
+        {% for c in data.corrections %}
+        <tr>
+          <td class="nowrap"><strong>{{ c.request_no }}</strong></td>
+          <td>{{ c.request_type | upper }}</td>
+          <td>{{ c.reason }}</td>
+          <td>{{ c.requested_by_name or '-' }}</td>
+          <td><span class="badge {{ 'badge-success' if c.status == 'applied' else ('badge-danger' if c.status == 'rejected' else 'badge-warning') }}">{{ c.status | upper }}</span></td>
+          <td><a href="{{ url_for('corrections.detail', correction_id=c.id) }}" class="btn btn-outline btn-sm">Tinjau</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if t.remaining_balance > 0 and t.is_cancelled == 0 %}
+<div id="settleModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Catat Penyelesaian — {{ t.transaction_no }}</h3>
+      <button type="button" class="alert-close" onclick="closeModal('settleModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('inter_store.settle', tx_id=t.id) }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="alert alert-info">
+          <span>Sisa Kewajiban Saat Ini: <strong class="money">{{ t.remaining_balance | rupiah }}</strong></span>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="st_date">Tanggal Penyelesaian *</label>
+            <input id="st_date" name="settlement_date" type="date" class="form-control" value="{{ today }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="st_method">Metode *</label>
+            <select id="st_method" name="payment_method" class="form-control" required>
+              {% for k, lbl in payment_methods.items() %}
+              <option value="{{ k }}">{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="st_amount">Nominal (Rp) *</label>
+          <input id="st_amount" name="amount" type="text" data-money="true" class="form-control" value="{{ t.remaining_balance }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="st_att">Bukti Pembayaran (Opsional: PNG/JPG/PDF)</label>
+          <input id="st_att" name="attachment" type="file" class="form-control" accept=".png,.jpg,.jpeg,.pdf">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="st_notes">Catatan</label>
+          <textarea id="st_notes" name="notes" class="form-control" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('settleModal')">Batal</button>
+        <button type="submit" class="btn btn-success">Simpan Penyelesaian</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if t.is_cancelled == 0 %}
+<div id="interCorrModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Ajukan Koreksi Antarperusahaan — {{ t.transaction_no }}</h3>
+      <button type="button" class="alert-close" onclick="closeModal('interCorrModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('corrections.submit') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="target_table" value="inter_store_transactions">
+      <input type="hidden" name="target_id" value="{{ t.id }}">
+      <input type="hidden" name="redirect_url" value="{{ request.path }}">
+      <div class="modal-body">
+        <div class="alert alert-warning"><span>Koreksi transaksi antarperusahaan <strong>WAJIB disetujui kedua Admin perusahaan</strong> ({{ t.source_store_name }} dan {{ t.destination_store_name }}).</span></div>
+        <div class="form-group">
+          <label class="form-label" for="ic_type">Jenis Pengajuan *</label>
+          <select id="ic_type" name="request_type" class="form-control">
+            <option value="edit">Ubah Nominal / Jatuh Tempo / Keterangan</option>
+            <option value="cancel">Batalkan Transaksi (Non-Destruktif)</option>
+          </select>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="ic_amt">Nominal Baru (Rp)</label>
+            <input id="ic_amt" name="new_amount" type="text" data-money="true" class="form-control" value="{{ t.amount }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ic_due">Jatuh Tempo Baru</label>
+            <input id="ic_due" name="new_due_date" type="date" class="form-control" value="{{ t.due_date }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ic_desc">Keterangan Baru</label>
+          <input id="ic_desc" name="new_description" type="text" class="form-control" value="{{ t.description }}">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="ic_reason">Alasan Koreksi *</label>
+          <textarea id="ic_reason" name="reason" class="form-control" rows="3" required minlength="5"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('interCorrModal')">Batal</button>
+        <button type="submit" class="btn btn-warning">Kirim Pengajuan Koreksi</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

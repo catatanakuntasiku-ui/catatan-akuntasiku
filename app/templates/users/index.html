@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Manajemen Akun Pengguna{% endblock %}
+{% block topbar_title %}Manajemen Akun Owner &amp; Manajemen Toko{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Akun Pengguna</h2>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-hero" onclick="openModal('createUserModal')">+ Tambah Akun Baru</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Nama Lengkap</th>
+          <th>Role</th>
+          <th>Terikat ke Toko</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td><strong>{{ u.username }}</strong></td>
+          <td>{{ u.full_name }}</td>
+          <td><span class="badge {{ 'badge-info' if u.role == 'owner' else 'badge-warning' }}">{{ u.role | upper }}</span></td>
+          <td>{{ 'Semua 4 Toko (Owner)' if u.role == 'owner' else (u.store_code ~ ' — ' ~ u.store_name) }}</td>
+          <td><span class="badge {{ 'badge-success' if u.is_active == 1 else 'badge-neutral' }}">{{ 'Aktif' if u.is_active == 1 else 'Nonaktif' }}</span></td>
+          <td>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm"
+                onclick="openEditUserModal({{ u.id }}, '{{ u.username }}', '{{ u.full_name|e }}', '{{ u.role }}', '{{ u.store_id or '' }}')">
+                Edit / Reset Password
+              </button>
+              {% if u.id != current_user.id %}
+              <form method="post" action="{{ url_for('users.toggle', user_id=u.id) }}" data-confirm="Ubah status aktif akun '{{ u.username }}'?" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm {{ 'btn-danger' if u.is_active == 1 else 'btn-success' }}">{{ 'Nonaktifkan' if u.is_active == 1 else 'Aktifkan' }}</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="createUserModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header"><h3>Tambah Akun Pengguna Baru</h3><button type="button" class="alert-close" onclick="closeModal('createUserModal')">&times;</button></div>
+    <form method="post" action="{{ url_for('users.create') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label" for="new_username">Username *</label><input id="new_username" name="username" type="text" class="form-control" required minlength="3"></div>
+          <div class="form-group"><label class="form-label" for="new_full_name">Nama Lengkap *</label><input id="new_full_name" name="full_name" type="text" class="form-control" required></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="new_role">Role *</label>
+            <select id="new_role" name="role" class="form-control" required onchange="toggleStoreField('new_role', 'new_store_group')">
+              <option value="manajemen">Manajemen Toko</option>
+              <option value="owner">Owner</option>
+            </select>
+          </div>
+          <div class="form-group" id="new_store_group">
+            <label class="form-label" for="new_store_id">Toko *</label>
+            <select id="new_store_id" name="store_id" class="form-control">
+              {% for s in stores %}<option value="{{ s.id }}">{{ s.store_code }} - {{ s.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label" for="new_password">Password Awal *</label><input id="new_password" name="password" type="password" class="form-control" required minlength="6"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('createUserModal')">Batal</button>
+        <button type="submit" class="btn btn-primary">Buat Akun</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="editUserModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header"><h3>Edit Pengguna: <span id="editUserTitle"></span></h3><button type="button" class="alert-close" onclick="closeModal('editUserModal')">&times;</button></div>
+    <form id="editUserForm" method="post" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label" for="edit_full_name">Nama Lengkap *</label><input id="edit_full_name" name="full_name" type="text" class="form-control" required></div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="edit_role">Role *</label>
+            <select id="edit_role" name="role" class="form-control" required onchange="toggleStoreField('edit_role', 'edit_store_group')">
+              <option value="manajemen">Manajemen Toko</option>
+              <option value="owner">Owner</option>
+            </select>
+          </div>
+          <div class="form-group" id="edit_store_group">
+            <label class="form-label" for="edit_store_id">Toko *</label>
+            <select id="edit_store_id" name="store_id" class="form-control">
+              {% for s in stores %}<option value="{{ s.id }}">{{ s.store_code }} - {{ s.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label" for="edit_new_password">Password Baru (Opsional)</label><input id="edit_new_password" name="new_password" type="password" class="form-control" minlength="6"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('editUserModal')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleStoreField(roleId, groupId) {
+  const roleEl = document.getElementById(roleId);
+  const grpEl = document.getElementById(groupId);
+  if (roleEl && grpEl) grpEl.style.display = roleEl.value === "owner" ? "none" : "flex";
+}
+function openEditUserModal(id, username, fullName, role, storeId) {
+  document.getElementById("editUserTitle").textContent = username;
+  document.getElementById("edit_full_name").value = fullName;
+  document.getElementById("edit_role").value = role;
+  if (storeId) document.getElementById("edit_store_id").value = storeId;
+  document.getElementById("edit_new_password").value = "";
+  document.getElementById("editUserForm").action = "/users/" + id + "/edit";
+  toggleStoreField("edit_role", "edit_store_group");
+  openModal("editUserModal");
+}
+toggleStoreField("new_role", "new_store_group");
+</script>
+{% endblock %}

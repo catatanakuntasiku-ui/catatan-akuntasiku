@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% set d = data.debtor %}
+{% block title %}Detail Debitur — {{ d.name }}{% endblock %}
+{% block topbar_title %}Detail Debitur{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{{ d.name }} <span class="badge badge-info">{{ d.debtor_code }}</span></h2>
+    <p>{{ d.store_name }} • {{ d.category_label }} • Terdaftar {{ d.registered_date | date_id }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('debtors.index') }}" class="btn btn-outline">Kembali</a>
+    <button type="button" class="btn btn-outline" onclick="openModal('editDebtorModal')">Edit Debitur</button>
+    <form method="post" action="{{ url_for('debtors.toggle', debtor_id=d.id) }}" data-confirm="Ubah status aktif debitur ini?" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn {{ 'btn-danger' if d.is_active == 1 else 'btn-success' }}">
+        {{ 'Nonaktifkan' if d.is_active == 1 else 'Aktifkan' }}
+      </button>
+    </form>
+    {% if d.is_active == 1 %}
+    <a href="{{ url_for('receivables.create', debtor_id=d.id) }}" class="btn btn-hero">+ Catat Piutang</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="kpi-grid-3">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Piutang</div>
+    <div class="kpi-value money">{{ data.summary.total_amount | rupiah }}</div>
+  </div>
+  <div class="kpi-card accent-success">
+    <div class="kpi-label">Total Dibayar</div>
+    <div class="kpi-value money text-success">{{ data.summary.total_received | rupiah }}</div>
+  </div>
+  <div class="kpi-card {{ 'accent-danger' if data.summary.remaining_balance > 0 else 'accent-success' }}">
+    <div class="kpi-label">Sisa Piutang Saat Ini</div>
+    <div class="kpi-value money {{ 'text-danger' if data.summary.remaining_balance > 0 else 'text-success' }}">{{ data.summary.remaining_balance | rupiah }}</div>
+  </div>
+</div>
+
+{% if current_user.role == 'owner' and data.linked_siblings %}
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Identitas Debitur Tertaut Lintas Toko ({{ d.identity_code }} — {{ d.identity_name }})</h3>
+    <span class="badge badge-warning">Total Eksposur 4 Toko: {{ data.cross_store_remaining | rupiah }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Kode Debitur</th>
+          <th>Toko</th>
+          <th>Nama Tercatat</th>
+          <th class="text-right">Sisa Piutang di Toko Tersebut</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sib in data.linked_siblings %}
+        <tr>
+          <td class="nowrap"><strong>{{ sib.debtor_code }}</strong></td>
+          <td>{{ sib.store_name }}</td>
+          <td>{{ sib.name }}</td>
+          <td class="text-right money"><strong>{{ sib.remaining_balance | rupiah }}</strong></td>
+          <td><a href="{{ url_for('debtors.detail', debtor_id=sib.id) }}" class="btn btn-outline btn-sm">Lihat Profil Toko Ini</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Informasi Debitur</h3></div>
+  <div class="card-body">
+    <div class="info-grid">
+      <div class="info-item"><label>Kategori</label><div>{{ d.category_label }}</div></div>
+      <div class="info-item"><label>No. Telepon</label><div>{{ d.phone }}</div></div>
+      <div class="info-item"><label>PIC / Penanggung Jawab</label><div>{{ d.pic_name or '-' }}</div></div>
+      <div class="info-item"><label>Alamat</label><div>{{ d.address or '-' }}</div></div>
+      <div class="info-item"><label>Catatan</label><div>{{ d.notes or '-' }}</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Daftar Piutang Debitur Ini</h3></div>
+  <div class="table-responsive">
+    {% if data.receivables %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Transaksi</th>
+          <th>Jenis</th>
+          <th>Tgl Transaksi</th>
+          <th>Jatuh Tempo</th>
+          <th class="text-right">Total</th>
+          <th class="text-right">Dibayar</th>
+          <th class="text-right">Sisa</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in data.receivables %}
+        <tr>
+          <td class="nowrap"><a href="{{ url_for('receivables.detail', receivable_id=r.id) }}" style="font-weight:700;">{{ r.transaction_no }}</a></td>
+          <td><span class="badge badge-neutral">{{ 'Pinjaman Uang' if r.receivable_type == 'pinjaman_uang' else 'Penjualan Barang' }}</span></td>
+          <td>{{ r.transaction_date | date_id }}</td>
+          <td>{{ r.due_date | date_id }}</td>
+          <td class="text-right money">{{ r.total_amount | rupiah }}</td>
+          <td class="text-right money text-success">{{ r.total_received | rupiah }}</td>
+          <td class="text-right money"><strong>{{ r.remaining_balance | rupiah }}</strong></td>
+          <td><span class="badge {{ r.badge_class }}">{{ r.status }}</span></td>
+          <td>
+            <a href="{{ url_for('receivables.detail', receivable_id=r.id) }}" class="btn btn-outline btn-sm">Detail</a>
+            {% if r.remaining_balance > 0 and not r.is_cancelled %}
+            <a href="{{ url_for('payments.create', receivable_id=r.id) }}" class="btn btn-success btn-sm">Bayar</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><p>Belum ada transaksi piutang untuk debitur ini.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<div id="editDebtorModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Edit Debitur</h3>
+      <button type="button" class="alert-close" onclick="closeModal('editDebtorModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('debtors.edit', debtor_id=d.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="ed_name">Nama Debitur *</label>
+            <input id="ed_name" name="name" type="text" class="form-control" value="{{ d.name }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ed_cat">Kategori *</label>
+            <select id="ed_cat" name="category" class="form-control" required>
+              {% for k, lbl in categories.items() %}
+              <option value="{{ k }}" {% if d.category == k %}selected{% endif %}>{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="ed_phone">Telepon *</label>
+            <input id="ed_phone" name="phone" type="text" class="form-control" value="{{ d.phone }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ed_pic">PIC</label>
+            <input id="ed_pic" name="pic_name" type="text" class="form-control" value="{{ d.pic_name }}">
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="ed_date">Tgl Pendaftaran *</label>
+            <input id="ed_date" name="registered_date" type="date" class="form-control" value="{{ d.registered_date }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ed_addr">Alamat</label>
+            <input id="ed_addr" name="address" type="text" class="form-control" value="{{ d.address }}">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="ed_notes">Catatan</label>
+          <textarea id="ed_notes" name="notes" class="form-control" rows="2">{{ d.notes }}</textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('editDebtorModal')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

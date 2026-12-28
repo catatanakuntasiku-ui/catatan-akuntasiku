@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Pihak Terkait{% endblock %}
+{% block topbar_title %}Pihak Terkait{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Pihak Terkait</h2>
+    <p>Perorangan, kantor/instansi, maupun rekanan eksternal.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('reports.export_workbook', store_id=selected_store_id or '') }}" class="btn btn-success">Export Excel</a>
+    {% if current_user.role == 'owner' %}
+    <button type="button" class="btn btn-outline" onclick="openModal('linkIdentityModal')">Tautkan Identitas</button>
+    {% endif %}
+    <button type="button" class="btn btn-hero" onclick="openModal('addDebtorModal')">+ Tambah Pihak</button>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('debtors.index') }}" class="filter-bar">
+    <div class="form-group" style="flex:2 1 220px;">
+      <label class="form-label" for="search">Cari Debitur</label>
+      <input id="search" name="search" type="text" class="form-control" value="{{ search }}" placeholder="Kode, nama debitur, instansi, telepon, PIC...">
+    </div>
+    {% if current_user.role == 'owner' %}
+    <div class="form-group">
+      <label class="form-label" for="store_id">Toko</label>
+      <select id="store_id" name="store_id" class="form-control">
+        <option value="">Semua Toko</option>
+        {% for s in stores %}
+        <option value="{{ s.id }}" {% if selected_store_id == s.id %}selected{% endif %}>{{ s.store_code }} - {{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="form-group">
+      <label class="form-label" for="category">Kategori</label>
+      <select id="category" name="category" class="form-control">
+        <option value="">Semua Kategori</option>
+        {% for k, lbl in categories.items() %}
+        <option value="{{ k }}" {% if category == k %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="debt_filter">Status Saldo</label>
+      <select id="debt_filter" name="debt_filter" class="form-control">
+        <option value="">Semua</option>
+        <option value="has_debt" {% if debt_filter == 'has_debt' %}selected{% endif %}>Memiliki Sisa Piutang</option>
+        <option value="settled" {% if debt_filter == 'settled' %}selected{% endif %}>Tanpa Sisa Piutang</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('debtors.index') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    {% if debtors %}
+    <table class="data-table mobile-cards">
+      <thead>
+        <tr>
+          <th class="nowrap">Kode</th>
+          <th class="col-wide">Nama Pihak / Instansi</th>
+          <th class="nowrap">Kategori &amp; Kontak</th>
+          <th class="text-right nowrap">Total Piutang</th>
+          <th class="text-right nowrap">Sisa Piutang</th>
+          <th class="nowrap">Status</th>
+          <th class="nowrap">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in debtors %}
+        <tr>
+          <td class="nowrap" data-label="Kode"><a href="{{ url_for('debtors.detail', debtor_id=d.id) }}" class="code-link" style="font-weight:700;">{{ d.debtor_code }}</a></td>
+          <td class="col-wide" data-label="Nama">
+            <div style="font-weight:600;">{{ d.name }}</div>
+            {% if d.address %}<div class="cell-sub">{{ d.address }}</div>{% endif %}
+            {% if current_user.role == 'owner' %}
+            <div class="badge-row">
+              <span class="badge badge-sm badge-neutral">{{ d.store_name }}</span>
+              {% if d.identity_code %}<span class="badge badge-sm badge-info">Grup: {{ d.identity_code }}</span>{% endif %}
+            </div>
+            {% endif %}
+          </td>
+          <td class="nowrap" data-label="Kontak">
+            <span class="badge badge-sm badge-info">{{ d.category_label }}</span>
+            <div class="cell-sub">{{ d.phone }}{% if d.pic_name %} • PIC: {{ d.pic_name }}{% endif %}</div>
+          </td>
+          <td class="text-right money nowrap" data-label="Total">{{ d.sum_total | rupiah }}</td>
+          <td class="text-right money nowrap" data-label="Sisa"><strong class="{{ 'text-danger' if d.remaining_balance > 0 else 'text-success' }}">{{ d.remaining_balance | rupiah }}</strong></td>
+          <td class="nowrap" data-label="Status">
+            {% if d.is_active == 1 %}<span class="badge badge-success">Aktif</span>{% else %}<span class="badge badge-neutral">Nonaktif</span>{% endif %}
+          </td>
+          <td class="nowrap" data-label="Aksi">
+            <div class="action-btn-group">
+              <a href="{{ url_for('debtors.detail', debtor_id=d.id) }}" class="btn btn-outline btn-sm">Detail</a>
+              {% if d.is_active == 1 %}
+              <a href="{{ url_for('receivables.create', debtor_id=d.id) }}" class="btn btn-secondary btn-sm">+ Transaksi</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <h3>Belum Ada Data Debitur</h3>
+      <p>Tambahkan debitur pertama untuk toko Anda agar dapat mencatat pinjaman uang maupun penjualan kredit.</p>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openModal('addDebtorModal')">+ Tambah Debitur</button>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Add Debtor Modal -->
+<div id="addDebtorModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Tambah Debitur Baru</h3>
+      <button type="button" class="alert-close" onclick="closeModal('addDebtorModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('debtors.index') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        {% if current_user.role == 'owner' %}
+        <div class="form-group">
+          <label class="form-label" for="ad_store">Toko Pencatat *</label>
+          <select id="ad_store" name="store_id" class="form-control" required>
+            {% for s in stores %}
+            <option value="{{ s.id }}">{{ s.store_code }} - {{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="ad_name">Nama Debitur / Instansi *</label>
+            <input id="ad_name" name="name" type="text" class="form-control" required placeholder="Nama perorangan / kantor / toko">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ad_cat">Kategori Debitur *</label>
+            <select id="ad_cat" name="category" class="form-control" required>
+              {% for k, lbl in categories.items() %}
+              <option value="{{ k }}">{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="ad_phone">Nomor Telepon *</label>
+            <input id="ad_phone" name="phone" type="text" class="form-control" required placeholder="08xxxxxxxxxx">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ad_pic">Nama Kontak / PIC (Opsional)</label>
+            <input id="ad_pic" name="pic_name" type="text" class="form-control" placeholder="Penanggung jawab">
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="ad_date">Tanggal Pendaftaran *</label>
+            <input id="ad_date" name="registered_date" type="date" class="form-control" value="{{ today }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ad_address">Alamat</label>
+            <input id="ad_address" name="address" type="text" class="form-control" placeholder="Alamat lengkap">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="ad_notes">Catatan</label>
+          <textarea id="ad_notes" name="notes" class="form-control" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('addDebtorModal')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Debitur</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if current_user.role == 'owner' %}
+<div id="linkIdentityModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Tautkan Identitas Debitur Lintas Toko</h3>
+      <button type="button" class="alert-close" onclick="closeModal('linkIdentityModal')">&times;</button>
+    </div>
+    <form method="post" action="{{ url_for('debtors.link_identity') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="alert alert-info" style="font-size:12.5px;">
+          <span>Menghubungkan identitas debitur yang sama di beberapa toko untuk pantauan Owner, tanpa mencampur hak akses atau riwayat masing-masing toko.</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="li_name">Nama Identitas Gabungan *</label>
+          <input id="li_name" name="canonical_name" type="text" class="form-control" required placeholder="Contoh: PT Nusantara Abadi (Grup)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pilih Minimal 2 Debitur yang Sama *</label>
+          <div style="max-height:190px;overflow-y:auto;border:1px solid var(--border-strong);border-radius:10px;padding:10px;">
+            {% for d in debtors %}
+            <label style="display:flex;align-items:center;gap:8px;padding:4px 0;cursor:pointer;">
+              <input type="checkbox" name="debtor_ids[]" value="{{ d.id }}">
+              <span><strong>{{ d.debtor_code }}</strong> — {{ d.name }} <small class="text-muted">({{ d.store_name }})</small></span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="li_notes">Catatan</label>
+          <input id="li_notes" name="notes" type="text" class="form-control" placeholder="Keterangan penautan (opsional)">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('linkIdentityModal')">Batal</button>
+        <button type="submit" class="btn btn-primary">Tautkan Identitas</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

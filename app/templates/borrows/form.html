@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Ajukan Peminjaman Barang{% endblock %}
+{% block topbar_title %}Ajukan Peminjaman Barang Antarperusahaan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Ajukan Peminjaman Barang</h2>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('borrows.index') }}" class="btn btn-outline">Kembali</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="post" action="{{ url_for('borrows.create') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-row-2">
+        {% if current_user.role == 'owner' %}
+        <div class="form-group">
+          <label class="form-label" for="borrower_store_id">Perusahaan Peminjam *</label>
+          <select id="borrower_store_id" name="borrower_store_id" class="form-control" required>
+            {% for s in stores %}
+            <option value="{{ s.id }}" {% if form_data.get('borrower_store_id')|string == s.id|string %}selected{% endif %}>{{ s.store_code }} — {{ s.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% else %}
+        <div class="form-group">
+          <label class="form-label">Perusahaan Peminjam</label>
+          <input type="text" class="form-control" value="{{ current_user.store_code }} — {{ current_user.store_name }}" disabled>
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+          <label class="form-label" for="owner_store_id">Perusahaan Pemilik Barang *</label>
+          <select id="owner_store_id" name="owner_store_id" class="form-control" required>
+            <option value="">-- Pilih Pemilik Barang --</option>
+            {% for s in stores %}
+              {% if current_user.role == 'owner' or s.id != current_user.store_id %}
+              <option value="{{ s.id }}" {% if form_data.get('owner_store_id')|string == s.id|string %}selected{% endif %}>{{ s.store_code }} — {{ s.name }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label" for="borrow_date">Tanggal Peminjaman *</label>
+          <input id="borrow_date" name="borrow_date" type="date" class="form-control" value="{{ form_data.get('borrow_date', today) }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="target_return_date">Target Pengembalian *</label>
+          <input id="target_return_date" name="target_return_date" type="date" class="form-control" value="{{ form_data.get('target_return_date', default_target) }}" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="description">Keperluan / Keterangan Peminjaman *</label>
+        <input id="description" name="description" type="text" class="form-control" value="{{ form_data.get('description', '') }}" placeholder="Contoh: Peminjaman 10 kursi untuk acara rapat Citra Persada" required>
+      </div>
+
+      <div class="form-group">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <label class="form-label" style="margin:0;">Daftar Barang yang Dipinjam *</label>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addBorrowRow()">+ Tambah Baris Barang</button>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table" id="borrowItemsTable">
+            <thead>
+              <tr>
+                <th>Nama Barang *</th>
+                <th style="width:110px;">Jumlah *</th>
+                <th style="width:120px;">Satuan</th>
+                <th style="width:130px;">Kondisi Awal</th>
+                <th>Catatan</th>
+                <th style="width:60px;"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% set init_rows = items if items else [{'item_name':'', 'quantity':'1', 'unit':'unit', 'initial_condition':'baik', 'notes':''}] %}
+              {% for it in init_rows %}
+              <tr>
+                <td><input name="item_name[]" type="text" class="form-control" value="{{ it.item_name }}" placeholder="Contoh: Kursi Lipat" required list="companyItemsDatalist"></td>
+                <td><input name="quantity[]" type="number" min="1" step="1" class="form-control" value="{{ it.quantity }}" required></td>
+                <td><input name="unit[]" type="text" class="form-control" value="{{ it.unit or 'unit' }}" required></td>
+                <td>
+                  <select name="initial_condition[]" class="form-control">
+                    {% for k, lbl in item_conditions.items() %}
+                    <option value="{{ k }}" {% if (it.initial_condition or 'baik') == k %}selected{% endif %}>{{ lbl }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td><input name="item_notes[]" type="text" class="form-control" value="{{ it.notes or '' }}"></td>
+                <td><button type="button" class="btn btn-danger btn-sm" onclick="removeBorrowRow(this)">&times;</button></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <datalist id="companyItemsDatalist">
+          {% for ci in company_items %}
+          <option value="{{ ci.name }}">{{ ci.store_name }} ({{ ci.unit }})</option>
+          {% endfor %}
+        </datalist>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="notes">Catatan Tambahan</label>
+        <textarea id="notes" name="notes" class="form-control" rows="2">{{ form_data.get('notes', '') }}</textarea>
+      </div>
+
+      <div style="display:flex;gap:10px;">
+        <button type="submit" class="btn btn-primary">Kirim Pengajuan Peminjaman</button>
+        <a href="{{ url_for('borrows.index') }}" class="btn btn-outline">Batal</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addBorrowRow() {
+  const tbody = document.querySelector("#borrowItemsTable tbody");
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td><input name="item_name[]" type="text" class="form-control" placeholder="Nama barang" required list="companyItemsDatalist"></td>
+    <td><input name="quantity[]" type="number" min="1" step="1" class="form-control" value="1" required></td>
+    <td><input name="unit[]" type="text" class="form-control" value="unit" required></td>
+    <td>
+      <select name="initial_condition[]" class="form-control">
+        <option value="baik">Baik</option>
+        <option value="rusak">Rusak</option>
+      </select>
+    </td>
+    <td><input name="item_notes[]" type="text" class="form-control"></td>
+    <td><button type="button" class="btn btn-danger btn-sm" onclick="removeBorrowRow(this)">&times;</button></td>
+  `;
+  tbody.appendChild(tr);
+}
+function removeBorrowRow(btn) {
+  const tbody = document.querySelector("#borrowItemsTable tbody");
+  if (tbody.querySelectorAll("tr").length > 1) {
+    btn.closest("tr").remove();
+  }
+}
+</script>
+{% endblock %}

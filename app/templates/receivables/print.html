@@ -1,0 +1,59 @@
+{% set r = data.receivable %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bukti Piutang {{ r.transaction_no }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ asset_v }}">
+  <style>
+    body { background: #eef2f7; padding: 24px; }
+    .receipt-sheet { max-width: 780px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 32px; }
+    .sheet-head { display: flex; justify-content: space-between; border-bottom: 2px solid #0f294a; padding-bottom: 16px; margin-bottom: 20px; }
+    @media print { body { background: #fff; padding: 0; } .receipt-sheet { border: none; padding: 0; max-width: 100%; } .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="max-width:780px;margin:0 auto 14px;display:flex;justify-content:space-between;">
+    <a href="{{ url_for('receivables.detail', receivable_id=r.id) }}" class="btn btn-outline">Kembali ke Detail</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">Cetak Bukti</button>
+  </div>
+  <div class="receipt-sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 style="margin:0;color:#0f294a;">{{ r.store_name }}</h2>
+        <div class="text-muted">{{ company_name }} — Bukti {{ r.type_label }}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:18px;font-weight:800;color:#0f294a;">{{ r.transaction_no }}</div>
+        <span class="badge {{ r.badge_class }}">{{ r.status }}</span>
+      </div>
+    </div>
+    <div class="info-grid" style="margin-bottom:18px;">
+      <div class="info-item"><label>Debitur</label><div>{{ r.debtor_code }} — {{ r.debtor_name }}</div></div>
+      <div class="info-item"><label>Kategori / Telepon</label><div>{{ r.category_label }} • {{ r.debtor_phone }}</div></div>
+      <div class="info-item"><label>Tanggal Transaksi</label><div>{{ r.transaction_date | date_id }}</div></div>
+      <div class="info-item"><label>Jatuh Tempo</label><div>{{ r.due_date | date_id }}</div></div>
+    </div>
+    <p><strong>Keterangan:</strong> {{ r.description }}</p>
+    {% if data.details %}
+    <table class="data-table" style="margin-bottom:18px;border:1px solid #cbd5e1;">
+      <thead><tr><th>No.</th><th>Nama Barang</th><th class="text-right">Qty</th><th class="text-right">Harga</th><th class="text-right">Subtotal</th></tr></thead>
+      <tbody>
+        {% for d in data.details %}
+        <tr><td>{{ loop.index }}</td><td>{{ d.item_name }}</td><td class="text-right num">{{ d.quantity }}</td><td class="text-right money">{{ d.unit_price | rupiah }}</td><td class="text-right money">{{ d.subtotal | rupiah }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    <div style="margin-left:auto;max-width:340px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Subtotal</span><strong class="money">{{ r.subtotal_amount | rupiah }}</strong></div>
+      {% if r.discount_amount > 0 %}<div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Diskon</span><strong class="money">-{{ r.discount_amount | rupiah }}</strong></div>{% endif %}
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Total Tagihan</span><strong class="money">{{ r.total_amount | rupiah }}</strong></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Pembayaran Awal &amp; Cicilan</span><strong class="money text-success">{{ r.total_received | rupiah }}</strong></div>
+      <hr style="border:none;border-top:1px solid #cbd5e1;margin:8px 0;">
+      <div style="display:flex;justify-content:space-between;font-size:15px;"><strong>Sisa Piutang</strong><strong class="money text-danger">{{ r.remaining_balance | rupiah }}</strong></div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ app_name }}{% endblock %} — {{ sidebar_brand_title }}{% if current_user and current_user.role == 'manajemen' %} | {{ app_name }}{% endif %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ asset_v }}">
+  {% block head %}{% endblock %}
+</head>
+<body data-play-sound="{{ pending_sound or '' }}">
+  <div class="canvas-wrapper">
+    <div id="appShell" class="app-shell">
+      <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+      <aside id="appSidebar" class="sidebar" aria-label="Menu Navigasi">
+        <div class="sidebar-brand">
+          <span class="brand-mark">{{ brand_initials }}</span>
+          <div class="brand-text">
+            <h1>{{ sidebar_brand_title }}</h1>
+            <span>{{ sidebar_brand_subtitle }}</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('dashboard.') %}active{% endif %}" title="Dashboard">
+            <span class="nav-icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+            <span class="nav-label">Dashboard</span>
+          </a>
+
+          {% set open_master = request.endpoint and (request.endpoint.startswith('debtors.') or request.endpoint.startswith('stores.')) %}
+          <div class="nav-group {% if open_master %}is-open{% endif %}" data-nav-group="master">
+            <button type="button" class="nav-parent-btn" aria-expanded="{{ 'true' if open_master else 'false' }}">
+              <span class="nav-icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+              <span class="nav-label">Master Data</span>
+              <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="nav-submenu">
+              <div class="nav-submenu-inner">
+                <a href="{{ url_for('debtors.index') }}" class="nav-sublink {% if request.endpoint and request.endpoint.startswith('debtors.') %}active{% endif %}">Pihak Terkait</a>
+                {% if current_user and current_user.role == 'owner' %}
+                <a href="{{ url_for('stores.index') }}" class="nav-sublink {% if request.endpoint and request.endpoint.startswith('stores.') %}active{% endif %}">Data Perusahaan</a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          {% set open_piutang = request.endpoint and (request.endpoint.startswith('receivables.') or request.endpoint.startswith('inter_store.') or request.endpoint.startswith('borrows.') or request.endpoint.startswith('corrections.')) %}
+          <div class="nav-group {% if open_piutang %}is-open{% endif %}" data-nav-group="piutang">
+            <button type="button" class="nav-parent-btn" aria-expanded="{{ 'true' if open_piutang else 'false' }}">
+              <span class="nav-icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+              <span class="nav-label">Transaksi &amp; Barang</span>
+              {% if (pending_borrow_count + pending_correction_count) > 0 %}<span class="nav-pill">{{ pending_borrow_count + pending_correction_count }}</span>{% endif %}
+              <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="nav-submenu">
+              <div class="nav-submenu-inner">
+                <a href="{{ url_for('receivables.index') }}" class="nav-sublink {% if request.endpoint in ('receivables.index', 'receivables.detail', 'receivables.edit') %}active{% endif %}">Hutang &amp; Piutang</a>
+                <a href="{{ url_for('receivables.create') }}" class="nav-sublink {% if request.endpoint in ('receivables.create', 'receivables.create_loan', 'receivables.create_sale', 'receivables.create_payable') %}active{% endif %}">Catat Transaksi</a>
+                <a href="{{ url_for('inter_store.index') }}" class="nav-sublink {% if request.endpoint and request.endpoint.startswith('inter_store.') %}active{% endif %}">Antarperusahaan</a>
+                <a href="{{ url_for('borrows.index') }}" class="nav-sublink {% if request.endpoint and request.endpoint.startswith('borrows.') %}active{% endif %}">
+                  <span>Peminjaman Barang</span>
+                  {% if pending_borrow_count > 0 %}<span class="nav-pill">{{ pending_borrow_count }}</span>{% endif %}
+                </a>
+                <a href="{{ url_for('corrections.index') }}" class="nav-sublink {% if request.endpoint and request.endpoint.startswith('corrections.') %}active{% endif %}">
+                  <span>Persetujuan Koreksi</span>
+                  {% if pending_correction_count > 0 %}<span class="nav-pill">{{ pending_correction_count }}</span>{% endif %}
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {% set open_payment = request.endpoint and request.endpoint.startswith('payments.') %}
+          <div class="nav-group {% if open_payment %}is-open{% endif %}" data-nav-group="payment">
+            <button type="button" class="nav-parent-btn" aria-expanded="{{ 'true' if open_payment else 'false' }}">
+              <span class="nav-icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>
+              <span class="nav-label">Pembayaran</span>
+              <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="nav-submenu">
+              <div class="nav-submenu-inner">
+                <a href="{{ url_for('payments.create') }}" class="nav-sublink {% if request.endpoint == 'payments.create' %}active{% endif %}">Catat Pembayaran</a>
+                <a href="{{ url_for('payments.history') }}" class="nav-sublink {% if request.endpoint in ('payments.history', 'payments.receipt') %}active{% endif %}">Riwayat Pembayaran</a>
+              </div>
+            </div>
+          </div>
+
+          {% set open_reports = request.endpoint in ('reminders.index', 'reports.index', 'notifications.index') %}
+          <div class="nav-group {% if open_reports %}is-open{% endif %}" data-nav-group="reports">
+            <button type="button" class="nav-parent-btn" aria-expanded="{{ 'true' if open_reports else 'false' }}">
+              <span class="nav-icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+              <span class="nav-label">Laporan &amp; Notifikasi</span>
+              {% if actionable_notif_count > 0 %}<span class="nav-pill" title="Perlu tindakan segera">{{ actionable_notif_count }}</span>{% elif info_notif_count > 0 %}<span class="nav-pill nav-pill-info" title="Info baru">{{ info_notif_count }}</span>{% endif %}
+              <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="nav-submenu">
+              <div class="nav-submenu-inner">
+                <a href="{{ url_for('notifications.index') }}" class="nav-sublink {% if request.endpoint == 'notifications.index' %}active{% endif %}">
+                  <span>Notifikasi</span>
+                  {% if actionable_notif_count > 0 %}<span class="nav-pill" title="Perlu tindakan">{{ actionable_notif_count }}</span>{% elif info_notif_count > 0 %}<span class="nav-pill nav-pill-info" title="Informasi">{{ info_notif_count }}</span>{% endif %}
+                </a>
+                <a href="{{ url_for('reminders.index') }}" class="nav-sublink {% if request.endpoint == 'reminders.index' %}active{% endif %}">
+                  <span>Pengingat Jatuh Tempo</span>
+                  {% if urgent_reminder_count > 0 %}<span class="nav-pill" title="Terlambat / H / H-7">{{ urgent_reminder_count }}</span>{% elif reminder_badge_count > 0 %}<span class="nav-pill nav-pill-info" title="H-14 / H-30">{{ reminder_badge_count }}</span>{% endif %}
+                </a>
+                <a href="{{ url_for('reports.index') }}" class="nav-sublink {% if request.endpoint == 'reports.index' %}active{% endif %}">Laporan Keuangan</a>
+              </div>
+            </div>
+          </div>
+
+          {% set open_admin = request.endpoint in ('users.index', 'activity_logs.index', 'activity_logs.my_company', 'profile.index') %}
+          <div class="nav-group {% if open_admin %}is-open{% endif %}" data-nav-group="admin">
+            <button type="button" class="nav-parent-btn" aria-expanded="{{ 'true' if open_admin else 'false' }}">
+              <span class="nav-icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+              <span class="nav-label">{{ 'Pengaturan & Audit' if current_user and current_user.role == 'owner' else 'Akun & Aktivitas' }}</span>
+              <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="nav-submenu">
+              <div class="nav-submenu-inner">
+                {% if current_user and current_user.role == 'owner' %}
+                <a href="{{ url_for('users.index') }}" class="nav-sublink {% if request.endpoint == 'users.index' %}active{% endif %}">Akun Pengguna</a>
+                <a href="{{ url_for('activity_logs.index') }}" class="nav-sublink {% if request.endpoint == 'activity_logs.index' %}active{% endif %}">Audit Log</a>
+                {% else %}
+                <a href="{{ url_for('activity_logs.my_company') }}" class="nav-sublink {% if request.endpoint == 'activity_logs.my_company' %}active{% endif %}">Aktivitas Perusahaan</a>
+                {% endif %}
+                <a href="{{ url_for('profile.index') }}" class="nav-sublink {% if request.endpoint == 'profile.index' %}active{% endif %}">Profil Saya</a>
+              </div>
+            </div>
+          </div>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="sidebar-footer">
+            <div>Konteks: <strong>{{ store_name }}</strong></div>
+            <div>{{ today_iso | date_id }}</div>
+          </div>
+          {% if current_user %}
+          <form method="post" action="{{ url_for('auth.logout') }}" data-confirm="Apakah Anda yakin ingin keluar dari sistem?" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="icon-btn" title="Keluar dari Sistem">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div class="topbar-left">
+            <span class="mobile-brand-mark" aria-hidden="true">{{ brand_initials }}</span>
+            <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Buka Menu">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <button type="button" id="railToggleBtn" class="rail-toggle-btn" title="Lipat / Bentangkan Sidebar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <span class="topbar-title">{% block topbar_title %}{{ app_name }}{% endblock %}</span>
+            {% if demo_mode %}
+              <span class="badge badge-warning demo-pill"><span class="demo-full">MODE DEMO TERPISAH</span><span class="demo-short">DEMO</span></span>
+            {% endif %}
+          </div>
+
+          <div class="topbar-right">
+            {% if demo_mode and current_user and current_user.role == 'owner' %}
+            <form method="post" action="{{ url_for('auth.reset_demo') }}" data-confirm="Reset seluruh data demo ke contoh awal? Data operasional tidak akan tersentuh." style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-secondary topbar-reset-btn">Reset Demo</button>
+            </form>
+            {% endif %}
+
+            <div class="sound-menu-wrap">
+              <button type="button" id="soundToggleBtn" class="icon-btn" title="Pengaturan & Tes Efek Suara" aria-label="Pengaturan efek suara" aria-expanded="false" aria-controls="soundPopover">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              </button>
+              <div id="soundPopover" class="sound-popover" role="menu">
+                <div class="sound-popover-head">
+                  <span>Efek Suara</span>
+                  <button type="button" id="soundSwitchBtn" class="sound-switch-btn">Aktif</button>
+                </div>
+                <button type="button" class="sound-test-btn" data-sound-test="receivable">▶ Tes Suara Piutang</button>
+                <button type="button" class="sound-test-btn" data-sound-test="payment">▶ Tes Suara Bayar</button>
+              </div>
+            </div>
+
+            <a href="{{ url_for('notifications.index') }}" class="icon-btn" title="Perlu tindakan: {{ actionable_notif_count }} | Info: {{ info_notif_count }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              {% if actionable_notif_count > 0 %}
+              <span class="dot-badge">{{ actionable_notif_count }}</span>
+              {% elif info_notif_count > 0 %}
+              <span class="dot-badge dot-badge-info">{{ info_notif_count }}</span>
+              {% endif %}
+            </a>
+
+            {% if current_user %}
+            <a href="{{ url_for('profile.index') }}" class="user-chip" title="Konteks: {{ store_name }}">
+              <span class="user-avatar">{{ current_user.full_name[:2].upper() }}</span>
+              <span class="user-meta">
+                <strong>{{ current_user.full_name }}</strong>
+                <span>{{ 'OWNER' if current_user.role == 'owner' else current_user.store_name }}</span>
+              </span>
+            </a>
+
+            <form method="post" action="{{ url_for('auth.logout') }}" data-confirm="Apakah Anda yakin ingin keluar?" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="topbar-logout-btn">Keluar</button>
+            </form>
+            {% endif %}
+          </div>
+        </header>
+
+        <main class="page-content">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="alerts-stack no-print">
+              {% for category, msg in messages %}
+              <div class="alert alert-{{ category }}" data-autoclose="{{ 'true' if category in ('success', 'info') else 'false' }}">
+                <span>{{ msg }}</span>
+                <button type="button" class="alert-close" onclick="this.parentElement.remove()">&times;</button>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          {% endwith %}
+
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+    </div>
+  </div>
+
+  {% if current_user %}
+  <nav class="mobile-bottom-nav no-print" aria-label="Navigasi Bawah Mobile">
+    <a href="{{ url_for('dashboard.index') }}" class="mbn-item {% if request.endpoint and request.endpoint.startswith('dashboard.') %}active{% endif %}" aria-label="Dashboard">
+      <span class="mbn-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
+      </span>
+      <span class="mbn-label">Beranda</span>
+    </a>
+
+    <a href="{{ url_for('receivables.index') }}" class="mbn-item {% if request.endpoint in ('receivables.index', 'receivables.detail', 'receivables.edit', 'payments.history', 'payments.receipt', 'inter_store.index', 'inter_store.detail') %}active{% endif %}" aria-label="Transaksi">
+      <span class="mbn-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+      </span>
+      <span class="mbn-label">Transaksi</span>
+    </a>
+
+    <a href="{{ url_for('receivables.create') }}" class="mbn-item mbn-item-fab {% if request.endpoint in ('receivables.create', 'receivables.create_loan', 'receivables.create_sale', 'receivables.create_payable') %}active{% endif %}" aria-label="Catat Transaksi">
+      <span class="mbn-fab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </span>
+      <span class="mbn-label">Catat</span>
+    </a>
+
+    <a href="{{ url_for('reminders.index') }}" class="mbn-item {% if request.endpoint in ('reminders.index', 'notifications.index') %}active{% endif %}" aria-label="Pengingat">
+      <span class="mbn-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        {% if (urgent_reminder_count + pending_borrow_count + pending_correction_count) > 0 %}
+        <span class="mbn-badge">{{ urgent_reminder_count + pending_borrow_count + pending_correction_count }}</span>
+        {% endif %}
+      </span>
+      <span class="mbn-label">Pengingat</span>
+    </a>
+
+    <button type="button" id="mobileBottomMenuBtn" class="mbn-item" aria-label="Menu Lengkap" aria-controls="appSidebar" aria-expanded="false">
+      <span class="mbn-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </span>
+      <span class="mbn-label">Menu</span>
+    </button>
+  </nav>
+  {% endif %}
+
+  <div id="confirmModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-header">
+        <h3>Konfirmasi Tindakan</h3>
+        <button type="button" class="alert-close" onclick="closeModal('confirmModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" style="margin:0;color:var(--text-secondary);">Apakah Anda yakin ingin melanjutkan?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('confirmModal')">Batal</button>
+        <button type="button" id="confirmModalSubmit" class="btn btn-primary btn-sm">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}?v={{ asset_v }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

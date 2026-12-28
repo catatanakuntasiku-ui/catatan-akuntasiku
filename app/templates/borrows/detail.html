@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% set b = data.borrow %}
+{% set is_owner_side = current_user.role == 'owner' or current_user.store_id == b.owner_store_id %}
+{% set is_borrower_side = current_user.role == 'owner' or current_user.store_id == b.borrower_store_id %}
+{% block title %}Detail Peminjaman {{ b.request_no }}{% endblock %}
+{% block topbar_title %}Detail Peminjaman Barang{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{{ b.request_no }} <span class="badge {{ b.badge_class }}">{{ b.status_label }}</span></h2>
+    <p>Pemilik: <strong>{{ b.owner_store_name }}</strong> &rarr; Peminjam: <strong>{{ b.borrower_store_name }}</strong> • Target Kembali: {{ b.target_return_date | date_id }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('borrows.index') }}" class="btn btn-outline">Kembali</a>
+    {% if b.status == 'menunggu_persetujuan' and is_owner_side %}
+      <form method="post" action="{{ url_for('borrows.approve', borrow_id=b.id) }}" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-success">Setujui Peminjaman</button>
+      </form>
+      <button type="button" class="btn btn-danger" onclick="openModal('rejectModal')">Tolak</button>
+    {% endif %}
+    {% if b.status == 'disetujui' and is_owner_side %}
+      <button type="button" class="btn btn-primary" onclick="openModal('handoverModal')">Catat Serah Terima</button>
+    {% endif %}
+    {% if b.status in ('sedang_dipinjam', 'pengembalian_sebagian', 'terlambat', 'bermasalah') and b.total_unreturned > 0 %}
+      <button type="button" class="btn btn-success" onclick="openModal('returnModal')">+ Catat Pengembalian</button>
+    {% endif %}
+    {% if b.has_issue and not b.both_resolved and b.total_unreturned == 0 and current_user.role == 'manajemen' %}
+      <button type="button" class="btn btn-warning" onclick="openModal('resolveModal')">Setujui Penyelesaian Khusus</button>
+    {% endif %}
+  </div>
+</div>
+
+{% if b.status == 'ditolak' %}
+<div class="alert alert-danger">
+  <strong>Permintaan Ditolak</strong> pada {{ b.approved_at | date_id }} oleh {{ b.approved_by_name or '-' }}. Alasan: {{ b.rejected_reason }}
+</div>
+{% elif b.has_issue and not b.both_resolved %}
+<div class="alert alert-warning">
+  <div>
+    <strong>Barang Rusak / Hilang.</strong> Menunggu persetujuan kedua pihak —
+    Pemilik: <strong>{{ 'SUDAH' if b.owner_resolution_approved_by else 'BELUM' }}</strong> •
+    Peminjam: <strong>{{ 'SUDAH' if b.borrower_resolution_approved_by else 'BELUM' }}</strong>
+  </div>
+</div>
+{% endif %}
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Dipinjam</div>
+    <div class="kpi-value num">{{ b.total_borrowed }}</div>
+    <div class="kpi-sub">Tgl pinjam: {{ b.borrow_date | date_id }}</div>
+  </div>
+  <div class="kpi-card accent-success">
+    <div class="kpi-label">Kembali Kondisi Baik</div>
+    <div class="kpi-value num text-success">{{ b.total_good }}</div>
+    <div class="kpi-sub">Terverifikasi baik</div>
+  </div>
+  <div class="kpi-card {% if (b.total_damaged + b.total_lost) > 0 %}accent-danger{% endif %}">
+    <div class="kpi-label">Rusak / Hilang</div>
+    <div class="kpi-value num {% if (b.total_damaged + b.total_lost) > 0 %}text-danger{% endif %}">{{ b.total_damaged }} / {{ b.total_lost }}</div>
+    <div class="kpi-sub">Rusak: {{ b.total_damaged }} • Hilang: {{ b.total_lost }}</div>
+  </div>
+  <div class="kpi-card {% if b.total_unreturned > 0 %}accent-danger{% else %}accent-success{% endif %}">
+    <div class="kpi-label">Belum Dikembalikan</div>
+    <div class="kpi-value num {% if b.total_unreturned > 0 %}text-danger{% else %}text-success{% endif %}">{{ b.total_unreturned }}</div>
+    <div class="kpi-sub">Target: {{ b.target_return_date | date_id }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="info-grid">
+      <div class="info-item"><label>Keperluan</label><div>{{ b.description }}</div></div>
+      <div class="info-item"><label>Diajukan Oleh</label><div>{{ b.requested_by_name or '-' }} ({{ b.created_at | date_id }})</div></div>
+      <div class="info-item"><label>Disetujui Oleh</label><div>{{ b.approved_by_name or '-' }} {{ '(' ~ (b.approved_at | date_id) ~ ')' if b.approved_at else '' }}</div></div>
+      <div class="info-item"><label>Diserahkan Oleh</label><div>{{ b.handed_over_by_name or '-' }} {{ '(' ~ (b.handed_over_at | date_id) ~ ')' if b.handed_over_at else '' }}</div></div>
+      <div class="info-item"><label>Catatan Serah Terima</label><div>{{ b.handover_notes or '-' }}</div></div>
+      <div class="info-item">
+        <label>Bukti Serah Terima</label>
+        <div>
+          {% if b.handover_attachment_path %}
+          <a href="{{ url_for('payments.download_attachment', subpath=b.handover_attachment_path) }}" class="btn btn-outline btn-sm" target="_blank">Lihat Bukti</a>
+          {% else %}-{% endif %}
+        </div>
+      </div>
+      {% if b.resolution_notes %}
+      <div class="info-item"><label>Penyelesaian Khusus</label><div><strong>{{ b.resolution_type }}</strong>: {{ b.resolution_notes }}</div></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Rincian Barang yang Dipinjam</h3></div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Barang</th>
+          <th>Satuan</th>
+          <th>Kondisi Awal</th>
+          <th class="text-right">Dipinjam</th>
+          <th class="text-right">Kembali Baik</th>
+          <th class="text-right">Rusak</th>
+          <th class="text-right">Hilang</th>
+          <th class="text-right">Belum Kembali</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in data['items'] %}
+        <tr>
+          <td><strong>{{ it.item_name }}</strong><div class="text-muted" style="font-size:11.5px;">{{ it.notes or '' }}</div></td>
+          <td>{{ it.unit }}</td>
+          <td><span class="badge badge-info">{{ it.initial_condition | upper }}</span></td>
+          <td class="text-right num">{{ it.quantity_borrowed }}</td>
+          <td class="text-right num text-success">{{ it.quantity_returned_good }}</td>
+          <td class="text-right num {% if it.quantity_damaged > 0 %}text-danger{% endif %}">{{ it.quantity_damaged }}</td>
+          <td class="text-right num {% if it.quantity_lost > 0 %}text-danger{% endif %}">{{ it.quantity_lost }}</td>
+          <td class="text-right num"><strong>{{ it.quantity_unreturned }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Riwayat Pengembalian Barang (Permanen)</h3></div>
+  <div class="table-responsive">
+    {% if data.returns %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Pengembalian</th>
+          <th>Tanggal</th>
+          <th>Rincian Barang &amp; Kondisi</th>
+          <th>Keterangan</th>
+          <th>Bukti</th>
+          <th>Dicatat Oleh</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ret in data.returns %}
+        <tr>
+          <td class="nowrap"><strong>{{ ret.return_no }}</strong></td>
+          <td>{{ ret.return_date | date_id }}</td>
+          <td>
+            {% for d in ret.details %}
+            <div>
+              {{ d.item_name }}: <strong>{{ d.quantity_returned }} {{ d.unit }}</strong>
+              <span class="badge {% if d.condition_status == 'baik' %}badge-success{% else %}badge-danger{% endif %}">{{ d.condition_label }}</span>
+              {% if d.notes %}<span class="text-muted">({{ d.notes }})</span>{% endif %}
+            </div>
+            {% endfor %}
+          </td>
+          <td>{{ ret.notes or '-' }}</td>
+          <td>
+            {% if ret.attachment_path %}
+            <a href="{{ url_for('payments.download_attachment', subpath=ret.attachment_path) }}" class="btn btn-outline btn-sm" target="_blank">Lihat Bukti</a>
+            {% else %}-{% endif %}
+          </td>
+          <td>{{ ret.recorded_by_name or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><p>Belum ada pengembalian barang yang dicatat.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Modal Tolak -->
+<div id="rejectModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header"><h3>Tolak Permintaan Peminjaman</h3><button type="button" class="alert-close" onclick="closeModal('rejectModal')">&times;</button></div>
+    <form method="post" action="{{ url_for('borrows.reject', borrow_id=b.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="rejected_reason">Alasan Penolakan *</label>
+          <textarea id="rejected_reason" name="rejected_reason" class="form-control" rows="3" required minlength="3"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('rejectModal')">Batal</button>
+        <button type="submit" class="btn btn-danger">Tolak Permintaan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Serah Terima -->
+<div id="handoverModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header"><h3>Catat Serah Terima Barang</h3><button type="button" class="alert-close" onclick="closeModal('handoverModal')">&times;</button></div>
+    <form method="post" action="{{ url_for('borrows.handover', borrow_id=b.id) }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="ho_notes">Catatan / Kondisi Saat Penyerahan</label>
+          <textarea id="ho_notes" name="handover_notes" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="ho_att">Bukti Serah Terima (PNG/JPG/PDF, maks 5 MB)</label>
+          <input id="ho_att" name="attachment" type="file" class="form-control" accept=".png,.jpg,.jpeg,.pdf">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('handoverModal')">Batal</button>
+        <button type="submit" class="btn btn-primary">Serahkan Barang</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Pengembalian Bertahap -->
+<div id="returnModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-header"><h3>Catat Pengembalian Barang — {{ b.request_no }}</h3><button type="button" class="alert-close" onclick="closeModal('returnModal')">&times;</button></div>
+    <form method="post" action="{{ url_for('borrows.return_items', borrow_id=b.id) }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="ret_date">Tanggal Pengembalian *</label>
+          <input id="ret_date" name="return_date" type="date" class="form-control" value="{{ today }}" required>
+        </div>
+        <div class="table-responsive" style="margin-bottom:12px;">
+          <table class="data-table">
+            <thead><tr><th>Barang (Sisa)</th><th style="width:100px;">Jumlah</th><th style="width:130px;">Kondisi</th><th>Catatan</th></tr></thead>
+            <tbody>
+              {% for it in data['items'] %}
+                {% if it.quantity_unreturned > 0 %}
+                <tr>
+                  <td>
+                    <input type="hidden" name="borrow_item_id[]" value="{{ it.id }}">
+                    <strong>{{ it.item_name }}</strong>
+                    <div class="text-muted" style="font-size:11.5px;">Sisa: {{ it.quantity_unreturned }} {{ it.unit }}</div>
+                  </td>
+                  <td><input name="quantity_returned[]" type="number" min="0" max="{{ it.quantity_unreturned }}" value="0" class="form-control"></td>
+                  <td>
+                    <select name="condition_status[]" class="form-control">
+                      {% for k, lbl in item_conditions.items() %}
+                      <option value="{{ k }}">{{ lbl }}</option>
+                      {% endfor %}
+                    </select>
+                  </td>
+                  <td><input name="line_notes[]" type="text" class="form-control" placeholder="Opsional"></td>
+                </tr>
+                {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ret_att">Bukti Pengembalian (PNG/JPG/PDF, maks 5 MB)</label>
+          <input id="ret_att" name="attachment" type="file" class="form-control" accept=".png,.jpg,.jpeg,.pdf">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="ret_notes">Keterangan Pengembalian</label>
+          <textarea id="ret_notes" name="notes" class="form-control" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('returnModal')">Batal</button>
+        <button type="submit" class="btn btn-success">Simpan Pengembalian</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Penyelesaian Khusus -->
+<div id="resolveModal" class="modal-overlay" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header"><h3>Penyelesaian Khusus Barang Rusak / Hilang</h3><button type="button" class="alert-close" onclick="closeModal('resolveModal')">&times;</button></div>
+    <form method="post" action="{{ url_for('borrows.resolve', borrow_id=b.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body">
+        <div class="alert alert-warning">Status hanya menjadi SELESAI setelah kedua Admin perusahaan (pemilik dan peminjam) menyetujui.</div>
+        <div class="form-group">
+          <label class="form-label" for="res_type">Jenis Penyelesaian *</label>
+          <select id="res_type" name="resolution_type" class="form-control">
+            <option value="ganti_rugi">Ganti Rugi / Penggantian Barang</option>
+            <option value="pembebanan_biaya">Pembebanan Biaya</option>
+            <option value="penghapusan_disepakati">Kesepakatan Penghapusan</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="res_notes">Keterangan Kesepakatan *</label>
+          <textarea id="res_notes" name="resolution_notes" class="form-control" rows="3" required minlength="5">{{ b.resolution_notes or '' }}</textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('resolveModal')">Batal</button>
+        <button type="submit" class="btn btn-primary">Setujui Penyelesaian</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
